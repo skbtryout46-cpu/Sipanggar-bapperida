@@ -1,0 +1,6 @@
+{
+  "name": "SIPANGGAR - BAPPERIDA Kabupaten Nagekeo",
+  "description": "Sistem Informasi Pemantauan Anggaran dan Realisasi Keuangan Badan Perencanaan Pembangunan, Riset dan Inovasi Daerah (BAPPERIDA) Kabupaten Nagekeo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

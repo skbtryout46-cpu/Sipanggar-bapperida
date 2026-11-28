@@ -1,0 +1,195 @@
+import { useState } from 'react';
+import { Check, ChevronDown, ChevronUp, FileSpreadsheet } from 'lucide-react';
+import { BudgetSnapshot, ImportHistoryEntry } from '../types/budget';
+import {
+  formatRupiah,
+  formatTanggalWaktu,
+  formatUkuranFile,
+} from '../utils/formatters';
+
+interface RiwayatPembaruanPageProps {
+  history: ImportHistoryEntry[];
+  snapshots: BudgetSnapshot[];
+  activeSnapshotId: string;
+  onSelectSnapshot: (snapshotId: string) => void;
+}
+
+export function RiwayatPembaruanPage({
+  history,
+  snapshots,
+  activeSnapshotId,
+  onSelectSnapshot,
+}: RiwayatPembaruanPageProps) {
+  const [expandedId, setExpandedId] = useState<string | null>(
+    history[0]?.id ?? null,
+  );
+
+  return (
+    <div className="space-y-6">
+      <section className="bg-white rounded-xl border border-slate-200 p-5">
+        <h2 className="text-base font-bold text-slate-900">
+          Riwayat Impor &amp; Pembaruan Kertas Kerja
+        </h2>
+        <p className="text-xs text-slate-500 mt-1">
+          Setiap pembaruan data Excel tercatat bersama selisih pagu, realisasi, serta rincian rekening yang berubah. Anda dapat mengaktifkan kembali versi data periode sebelumnya untuk perbandingan.
+        </p>
+      </section>
+
+      <div className="space-y-4">
+        {history.map((entry) => {
+          const isActive = entry.snapshotId === activeSnapshotId;
+          const snapshotExists = snapshots.some((s) => s.id === entry.snapshotId);
+          const isExpanded = expandedId === entry.id;
+
+          return (
+            <section
+              key={entry.id}
+              className={`bg-white rounded-xl border p-5 transition-colors ${
+                isActive ? 'border-blue-400' : 'border-slate-200'
+              }`}
+            >
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="p-2.5 rounded-lg bg-slate-100 text-blue-900 shrink-0">
+                    <FileSpreadsheet className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-bold text-slate-900 truncate">
+                        {entry.namaFile}
+                      </h3>
+                      {isActive && (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-800">
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Aktif di Dashboard</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-1">
+                      TA {entry.tahunAnggaran} · {formatTanggalWaktu(entry.tanggalImpor)} · {formatUkuranFile(entry.ukuranFileBytes)}
+                    </div>
+                    <div className="text-xs text-slate-600 mt-1">
+                      Diunggah oleh: <span className="font-semibold text-slate-800">{entry.olehNama}</span> ({entry.olehJabatan})
+                    </div>
+                    {entry.catatan && (
+                      <p className="text-xs text-slate-600 mt-1.5">{entry.catatan}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <div className="text-right">
+                    <div className="text-[11px] text-slate-500">Total Pagu / Realisasi</div>
+                    <div className="text-xs font-mono tabular-nums font-bold text-slate-900">
+                      {formatRupiah(entry.totalPagu)}
+                    </div>
+                    <div className="text-xs font-mono tabular-nums font-semibold text-emerald-700">
+                      SPJ: {formatRupiah(entry.totalRealisasi)}
+                    </div>
+                  </div>
+
+                  {snapshotExists && !isActive && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectSnapshot(entry.snapshotId)}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-200 bg-blue-50 text-blue-900 hover:bg-blue-100 whitespace-nowrap"
+                    >
+                      Aktifkan Versi Ini
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? null : entry.id)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+                  >
+                    <span>Ringkasan Selisih</span>
+                    {isExpanded ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {isExpanded && (
+                <div className="mt-4 pt-4 border-t border-slate-200 space-y-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+                    <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                      <div className="text-slate-500">Baris Valid</div>
+                      <div className="font-mono font-bold text-slate-900 mt-0.5">
+                        {entry.jumlahBarisValid} item
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                      <div className="text-slate-500">Item Baru</div>
+                      <div className="font-mono font-bold text-blue-800 mt-0.5">
+                        +{entry.diff.itemBaru}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                      <div className="text-slate-500">Item Berubah</div>
+                      <div className="font-mono font-bold text-amber-700 mt-0.5">
+                        {entry.diff.itemBerubah}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                      <div className="text-slate-500">Selisih Pagu</div>
+                      <div className="font-mono font-bold text-slate-900 mt-0.5">
+                        {entry.diff.selisihPagu >= 0 ? '+' : ''}
+                        {formatRupiah(entry.diff.selisihPagu)}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                      <div className="text-slate-500">Selisih Realisasi</div>
+                      <div className="font-mono font-bold text-emerald-700 mt-0.5">
+                        {entry.diff.selisihRealisasi >= 0 ? '+' : ''}
+                        {formatRupiah(entry.diff.selisihRealisasi)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {entry.diff.detailPerubahan.length > 0 && (
+                    <div className="overflow-x-auto border border-slate-200 rounded-lg max-h-60">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                          <tr>
+                            <th className="py-2 px-3">Status</th>
+                            <th className="py-2 px-3">Subkegiatan</th>
+                            <th className="py-2 px-3">Uraian</th>
+                            <th className="py-2 px-3 text-right">Realisasi Lama</th>
+                            <th className="py-2 px-3 text-right">Realisasi Baru</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {entry.diff.detailPerubahan.slice(0, 20).map((d) => (
+                            <tr key={d.key}>
+                              <td className="py-1.5 px-3 font-semibold capitalize">
+                                {d.statusPerubahan}
+                              </td>
+                              <td className="py-1.5 px-3 max-w-[200px] truncate">
+                                {d.subKegiatanNama}
+                              </td>
+                              <td className="py-1.5 px-3">{d.uraian}</td>
+                              <td className="py-1.5 px-3 text-right font-mono tabular-nums">
+                                {formatRupiah(d.realisasiLama)}
+                              </td>
+                              <td className="py-1.5 px-3 text-right font-mono tabular-nums font-semibold">
+                                {formatRupiah(d.realisasiBaru)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

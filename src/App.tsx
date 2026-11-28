@@ -1,0 +1,281 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { useEffect, useMemo, useState } from 'react';
+import {
+  AppSettings,
+  BudgetPhase,
+  BudgetSnapshot,
+  ImportHistoryEntry,
+  NavPageId,
+  QuarterlySnapshotEntry,
+  UserAccount,
+} from './types/budget';
+import {
+  loadActiveUser,
+  loadWorkspaceState,
+  resetWorkspaceToBaseline,
+  saveActiveUser,
+  saveWorkspaceState,
+} from './services/storageService';
+import { Sidebar } from './components/layout/Sidebar';
+import { Header } from './components/layout/Header';
+import { KegiatanWarningModal } from './components/modals/KegiatanWarningModal';
+import { evaluateKegiatanWarnings, summarizePrograms } from './utils/budgetAnalytics';
+import { LoginPage } from './pages/LoginPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { DataAnggaranPage } from './pages/DataAnggaranPage';
+import { RealisasiKeuanganPage } from './pages/RealisasiKeuanganPage';
+import { MonitoringTriwulanPage } from './pages/MonitoringTriwulanPage';
+import { MonitoringSubkegiatanPage } from './pages/MonitoringSubkegiatanPage';
+import { MasterDataPage } from './pages/MasterDataPage';
+import { ImportExcelPage } from './pages/ImportExcelPage';
+import { LaporanPage } from './pages/LaporanPage';
+import { RiwayatPembaruanPage } from './pages/RiwayatPembaruanPage';
+import { PengaturanPage } from './pages/PengaturanPage';
+
+export default function App() {
+  const [user, setUser] = useState<UserAccount | null>(() => loadActiveUser());
+  const [workspace, setWorkspace] = useState(() => loadWorkspaceState());
+  const [activePage, setActivePage] = useState<NavPageId>('dashboard');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [warningModalOpen, setWarningModalOpen] = useState(false);
+  const [monitoringKegiatanFilter, setMonitoringKegiatanFilter] = useState<string | null>(
+    null,
+  );
+
+  const activeSnapshot = useMemo(
+    () =>
+      workspace.snapshots.find((s) => s.id === workspace.activeSnapshotId) ||
+      workspace.snapshots[0],
+    [workspace.snapshots, workspace.activeSnapshotId],
+  );
+
+  const [selectedYear, setSelectedYear] = useState<number>(
+    activeSnapshot.tahunAnggaran,
+  );
+  const [phase, setPhase] = useState<BudgetPhase>(
+    workspace.settings.faseAnggaranAktif,
+  );
+
+  const programs = useMemo(
+    () => summarizePrograms(activeSnapshot.items, phase),
+    [activeSnapshot.items, phase],
+  );
+
+  const warningSummary = useMemo(
+    () => evaluateKegiatanWarnings(activeSnapshot.items, phase, workspace.settings),
+    [activeSnapshot.items, phase, workspace.settings],
+  );
+
+  useEffect(() => {
+    saveWorkspaceState(workspace);
+  }, [workspace]);
+
+  const handleLogin = (loggedUser: UserAccount) => {
+    setUser(loggedUser);
+    saveActiveUser(loggedUser);
+    setActivePage('dashboard');
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    saveActiveUser(null);
+  };
+
+  const handleSelectYear = (year: number) => {
+    setSelectedYear(year);
+    const matching = workspace.snapshots.find((s) => s.tahunAnggaran === year);
+    if (matching) {
+      setWorkspace((prev) => ({ ...prev, activeSnapshotId: matching.id }));
+    }
+  };
+
+  const handleSelectSnapshot = (snapshotId: string) => {
+    const found = workspace.snapshots.find((s) => s.id === snapshotId);
+    if (!found) return;
+    setSelectedYear(found.tahunAnggaran);
+    setWorkspace((prev) => ({ ...prev, activeSnapshotId: found.id }));
+  };
+
+  const handleCommitImport = (
+    newSnapshot: BudgetSnapshot,
+    historyEntry: ImportHistoryEntry,
+  ) => {
+    setSelectedYear(newSnapshot.tahunAnggaran);
+    setWorkspace((prev) => ({
+      ...prev,
+      snapshots: [newSnapshot, ...prev.snapshots],
+      activeSnapshotId: newSnapshot.id,
+      importHistory: [historyEntry, ...prev.importHistory],
+    }));
+  };
+
+  const handleUpdateQuarterlyData = (
+    quarterlyData: QuarterlySnapshotEntry[],
+    historisLengkap: boolean,
+  ) => {
+    setWorkspace((prev) => ({
+      ...prev,
+      snapshots: prev.snapshots.map((snap) =>
+        snap.id === activeSnapshot.id
+          ? {
+              ...snap,
+              quarterlyData,
+              quarterlyHistorisLengkap: historisLengkap,
+            }
+          : snap,
+      ),
+    }));
+  };
+
+  const handleSaveSettings = (updated: AppSettings) => {
+    setPhase(updated.faseAnggaranAktif);
+    setWorkspace((prev) => ({
+      ...prev,
+      settings: updated,
+    }));
+  };
+
+  const handleResetBaseline = () => {
+    const baseline = resetWorkspaceToBaseline();
+    setWorkspace(baseline);
+    setSelectedYear(baseline.snapshots[0].tahunAnggaran);
+    setPhase(baseline.settings.faseAnggaranAktif);
+  };
+
+  const handleInspectKegiatan = (kegiatanKode: string) => {
+    setMonitoringKegiatanFilter(kegiatanKode);
+    setActivePage('monitoring-subkegiatan');
+  };
+
+  if (!user) {
+    return <LoginPage onLogin={handleLogin} />;
+  }
+
+  return (
+    <div className="min-h-screen flex bg-[#f4f7fb] text-slate-900">
+      <Sidebar
+        activePage={activePage}
+        onSelectPage={setActivePage}
+        user={user}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        <Header
+          activePage={activePage}
+          snapshots={workspace.snapshots}
+          selectedYear={selectedYear}
+          onSelectYear={handleSelectYear}
+          phase={phase}
+          onChangePhase={setPhase}
+          user={user}
+          onLogout={handleLogout}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          kegiatanWarningCount={warningSummary.totalPeringatan}
+          targetPersen={warningSummary.targetPersen}
+          onOpenWarnings={() => setWarningModalOpen(true)}
+        />
+
+        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
+          {activePage === 'dashboard' && (
+            <DashboardPage
+              snapshot={activeSnapshot}
+              phase={phase}
+              settings={workspace.settings}
+              importHistory={workspace.importHistory}
+              user={user}
+              warningSummary={warningSummary}
+              onOpenWarnings={() => setWarningModalOpen(true)}
+              onInspectKegiatan={handleInspectKegiatan}
+              onNavigate={setActivePage}
+            />
+          )}
+
+          {activePage === 'data-anggaran' && (
+            <DataAnggaranPage snapshot={activeSnapshot} phase={phase} />
+          )}
+
+          {activePage === 'realisasi-keuangan' && (
+            <RealisasiKeuanganPage snapshot={activeSnapshot} phase={phase} />
+          )}
+
+          {activePage === 'monitoring-triwulan' && (
+            <MonitoringTriwulanPage
+              snapshot={activeSnapshot}
+              phase={phase}
+              user={user}
+              onUpdateQuarterlyData={handleUpdateQuarterlyData}
+            />
+          )}
+
+          {activePage === 'monitoring-subkegiatan' && (
+            <MonitoringSubkegiatanPage
+              snapshot={activeSnapshot}
+              phase={phase}
+              settings={workspace.settings}
+              initialKegiatanFilter={monitoringKegiatanFilter}
+              onClearKegiatanFilter={() => setMonitoringKegiatanFilter(null)}
+            />
+          )}
+
+          {activePage === 'master-data' && (
+            <MasterDataPage snapshot={activeSnapshot} phase={phase} />
+          )}
+
+          {activePage === 'import-excel' && (
+            <ImportExcelPage
+              currentSnapshot={activeSnapshot}
+              phase={phase}
+              settings={workspace.settings}
+              user={user}
+              onCommitImport={handleCommitImport}
+            />
+          )}
+
+          {activePage === 'laporan' && (
+            <LaporanPage
+              snapshot={activeSnapshot}
+              phase={phase}
+              settings={workspace.settings}
+            />
+          )}
+
+          {activePage === 'riwayat-pembaruan' && (
+            <RiwayatPembaruanPage
+              history={workspace.importHistory}
+              snapshots={workspace.snapshots}
+              activeSnapshotId={activeSnapshot.id}
+              onSelectSnapshot={handleSelectSnapshot}
+            />
+          )}
+
+          {activePage === 'pengaturan' && (
+            <PengaturanPage
+              settings={workspace.settings}
+              snapshot={activeSnapshot}
+              user={user}
+              onSaveSettings={handleSaveSettings}
+              onResetBaseline={handleResetBaseline}
+            />
+          )}
+        </main>
+      </div>
+
+      <KegiatanWarningModal
+        open={warningModalOpen}
+        onClose={() => setWarningModalOpen(false)}
+        summary={warningSummary}
+        programs={programs}
+        phase={phase}
+        tahunAnggaran={activeSnapshot.tahunAnggaran}
+        onInspectKegiatan={handleInspectKegiatan}
+        onNavigate={setActivePage}
+      />
+    </div>
+  );
+}
