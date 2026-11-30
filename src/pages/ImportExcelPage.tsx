@@ -6,6 +6,7 @@ import {
   FileSpreadsheet,
   Link2,
   Lock,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import {
@@ -34,10 +35,12 @@ interface ImportExcelPageProps {
   phase: BudgetPhase;
   settings: AppSettings;
   user: UserAccount;
+  canDeleteCurrentSnapshot?: boolean;
   onCommitImport: (
     newSnapshot: BudgetSnapshot,
     historyEntry: ImportHistoryEntry,
   ) => void;
+  onDeleteSnapshot?: (snapshotId: string) => void;
 }
 
 export function ImportExcelPage({
@@ -45,7 +48,9 @@ export function ImportExcelPage({
   phase,
   settings,
   user,
+  canDeleteCurrentSnapshot = false,
   onCommitImport,
+  onDeleteSnapshot,
 }: ImportExcelPageProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [importMode, setImportMode] = useState<'file' | 'gsheet'>('file');
@@ -63,6 +68,16 @@ export function ImportExcelPage({
     null,
   );
   const [successNotice, setSuccessNotice] = useState<string>('');
+  const [confirmDeleteActive, setConfirmDeleteActive] = useState<boolean>(false);
+
+  const handleClearDraft = () => {
+    setSourceMeta(null);
+    setParseResult(null);
+    setDiffSummary(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   const handleFileSelected = async (file: File | undefined) => {
     if (!file) return;
@@ -233,6 +248,68 @@ export function ImportExcelPage({
   return (
     <div className="space-y-5 sm:space-y-6">
       <StorageNoticeBanner settings={settings} />
+
+      {/* Info Kertas Kerja Aktif & Tombol Hapus jika Salah Input */}
+      <section className="bg-white rounded-xl border border-slate-200 px-4 py-3.5 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="p-2 rounded-lg bg-slate-100 text-blue-900 shrink-0">
+            <FileSpreadsheet className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+              Kertas Kerja Aktif Saat Ini
+            </div>
+            <div className="text-xs sm:text-sm font-bold text-slate-900 break-words mt-0.5">
+              {currentSnapshot.sumberBerkas}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              TA {currentSnapshot.tahunAnggaran} · {currentSnapshot.items.length} baris rekening belanja
+            </div>
+          </div>
+        </div>
+
+        {canDeleteCurrentSnapshot && onDeleteSnapshot && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {!confirmDeleteActive ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteActive(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 transition-colors whitespace-nowrap"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Hapus Kertas Kerja Ini</span>
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg">
+                <span className="text-xs font-medium text-red-800">
+                  Hapus kertas kerja aktif ini?
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const deletedName = currentSnapshot.sumberBerkas;
+                    onDeleteSnapshot(currentSnapshot.id);
+                    setConfirmDeleteActive(false);
+                    setSuccessNotice(
+                      `Kertas kerja "${deletedName}" berhasil dihapus. Sistem otomatis kembali ke versi data sebelumnya.`,
+                    );
+                  }}
+                  className="px-2.5 py-1 rounded text-xs font-bold bg-red-700 text-white hover:bg-red-800 whitespace-nowrap"
+                >
+                  Ya, Hapus
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteActive(false)}
+                  className="px-2.5 py-1 rounded text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+                >
+                  Batal
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {successNotice && (
         <div className="flex items-start gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm">
@@ -407,8 +484,18 @@ export function ImportExcelPage({
           )}
 
           {parseResult && parseResult.errors.length > 0 && (
-            <div className="mt-4 p-4 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 space-y-1">
-              <div className="font-bold">Validasi Gagal:</div>
+            <div className="mt-4 p-4 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-bold">Validasi Gagal:</div>
+                <button
+                  type="button"
+                  onClick={handleClearDraft}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-red-200 text-red-700 hover:bg-red-100"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Hapus Berkas</span>
+                </button>
+              </div>
               {parseResult.errors.map((err, i) => (
                 <div key={i}>• {err}</div>
               ))}
@@ -433,14 +520,25 @@ export function ImportExcelPage({
               </h3>
             </div>
 
-            <button
-              type="button"
-              onClick={handleCommit}
-              className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg text-xs font-bold bg-[#0f2447] text-white hover:bg-blue-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Terapkan &amp; Simpan Pembaruan Data</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleClearDraft}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 transition-colors whitespace-nowrap"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Batalkan / Hapus Berkas</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCommit}
+                className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg text-xs font-bold bg-[#0f2447] text-white hover:bg-blue-900 transition-colors whitespace-nowrap"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Terapkan &amp; Simpan Pembaruan Data</span>
+              </button>
+            </div>
           </div>
 
           {/* Ringkasan Angka Baru vs Selisih */}

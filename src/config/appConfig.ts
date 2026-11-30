@@ -57,6 +57,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
     id: 'realisasi-keuangan',
     label: 'Realisasi Keuangan',
     description: 'Realisasi SPJ, sumber dana, dan rekonsiliasi kas',
+    hidden: true,
   },
   {
     id: 'monitoring-triwulan',

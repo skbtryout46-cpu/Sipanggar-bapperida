@@ -20,6 +20,7 @@ import {
   saveActiveUser,
   saveWorkspaceState,
 } from './services/storageService';
+import { INITIAL_IMPORT_HISTORY, INITIAL_SNAPSHOT } from './data/initialSnapshot';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { KegiatanWarningModal } from './components/modals/KegiatanWarningModal';
@@ -130,6 +131,34 @@ export default function App() {
       activeSnapshotId: newSnapshot.id,
       importHistory: [historyEntry, ...prev.importHistory],
     }));
+  };
+
+  const handleDeleteSnapshot = (snapshotId: string) => {
+    setWorkspace((prev) => {
+      const remainingSnapshots = prev.snapshots.filter((s) => s.id !== snapshotId);
+      const remainingHistory = prev.importHistory.filter(
+        (h) => h.snapshotId !== snapshotId,
+      );
+
+      const safeSnapshots =
+        remainingSnapshots.length > 0 ? remainingSnapshots : [INITIAL_SNAPSHOT];
+      const safeHistory =
+        remainingSnapshots.length > 0 ? remainingHistory : INITIAL_IMPORT_HISTORY;
+
+      const nextActiveSnapshot =
+        prev.activeSnapshotId === snapshotId
+          ? safeSnapshots[0]
+          : safeSnapshots.find((s) => s.id === prev.activeSnapshotId) || safeSnapshots[0];
+
+      setSelectedYear(nextActiveSnapshot.tahunAnggaran);
+
+      return {
+        ...prev,
+        snapshots: safeSnapshots,
+        activeSnapshotId: nextActiveSnapshot.id,
+        importHistory: safeHistory,
+      };
+    });
   };
 
   const handleUpdateQuarterlyData = (
@@ -256,7 +285,12 @@ export default function App() {
               phase={phase}
               settings={workspace.settings}
               user={user}
+              canDeleteCurrentSnapshot={
+                activeSnapshot.id !== INITIAL_SNAPSHOT.id ||
+                workspace.snapshots.length > 1
+              }
               onCommitImport={handleCommitImport}
+              onDeleteSnapshot={handleDeleteSnapshot}
             />
           )}
 
@@ -273,7 +307,10 @@ export default function App() {
               history={workspace.importHistory}
               snapshots={workspace.snapshots}
               activeSnapshotId={activeSnapshot.id}
+              baselineSnapshotId={INITIAL_SNAPSHOT.id}
+              user={user}
               onSelectSnapshot={handleSelectSnapshot}
+              onDeleteSnapshot={handleDeleteSnapshot}
             />
           )}
 

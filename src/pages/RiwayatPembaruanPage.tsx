@@ -1,6 +1,13 @@
 import { useState } from 'react';
-import { Check, ChevronDown, ChevronUp, FileSpreadsheet } from 'lucide-react';
-import { BudgetSnapshot, ImportHistoryEntry } from '../types/budget';
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  FileSpreadsheet,
+  Trash2,
+} from 'lucide-react';
+import { BudgetSnapshot, ImportHistoryEntry, UserAccount } from '../types/budget';
 import {
   formatRupiah,
   formatTanggalWaktu,
@@ -11,18 +18,28 @@ interface RiwayatPembaruanPageProps {
   history: ImportHistoryEntry[];
   snapshots: BudgetSnapshot[];
   activeSnapshotId: string;
+  baselineSnapshotId: string;
+  user: UserAccount;
   onSelectSnapshot: (snapshotId: string) => void;
+  onDeleteSnapshot: (snapshotId: string) => void;
 }
 
 export function RiwayatPembaruanPage({
   history,
   snapshots,
   activeSnapshotId,
+  baselineSnapshotId,
+  user,
   onSelectSnapshot,
+  onDeleteSnapshot,
 }: RiwayatPembaruanPageProps) {
   const [expandedId, setExpandedId] = useState<string | null>(
     history[0]?.id ?? null,
   );
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleteNotice, setDeleteNotice] = useState<string>('');
+
+  const isAdmin = user.role === 'admin';
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -31,15 +48,27 @@ export function RiwayatPembaruanPage({
           Riwayat Impor &amp; Pembaruan Kertas Kerja
         </h2>
         <p className="text-xs text-slate-500 mt-1">
-          Setiap pembaruan data Excel tercatat bersama selisih pagu, realisasi, serta rincian rekening yang berubah. Anda dapat mengaktifkan kembali versi data periode sebelumnya untuk perbandingan.
+          Setiap pembaruan data Excel tercatat bersama selisih pagu, realisasi, serta rincian rekening yang berubah. Anda dapat mengaktifkan kembali versi data periode sebelumnya atau menghapus kertas kerja jika terjadi kesalahan input.
         </p>
       </section>
+
+      {deleteNotice && (
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm">
+          <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+          <div className="font-medium">{deleteNotice}</div>
+        </div>
+      )}
 
       <div className="space-y-4">
         {history.map((entry) => {
           const isActive = entry.snapshotId === activeSnapshotId;
           const snapshotExists = snapshots.some((s) => s.id === entry.snapshotId);
           const isExpanded = expandedId === entry.id;
+          const canDelete =
+            isAdmin &&
+            snapshotExists &&
+            (entry.snapshotId !== baselineSnapshotId || snapshots.length > 1);
+          const isConfirmingDelete = confirmDeleteId === entry.id;
 
           return (
             <section
@@ -77,8 +106,8 @@ export function RiwayatPembaruanPage({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                  <div className="text-left lg:text-right">
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <div className="text-left lg:text-right mr-1">
                     <div className="text-[11px] text-slate-500">Total Pagu / Realisasi</div>
                     <div className="text-xs font-mono tabular-nums font-bold text-slate-900">
                       {formatRupiah(entry.totalPagu)}
@@ -110,6 +139,45 @@ export function RiwayatPembaruanPage({
                       <ChevronDown className="w-3.5 h-3.5" />
                     )}
                   </button>
+
+                  {canDelete && (
+                    !isConfirmingDelete ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(entry.id)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 whitespace-nowrap"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Hapus Kertas Kerja</span>
+                      </button>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-1.5 bg-red-50 border border-red-200 px-2.5 py-1 rounded-lg">
+                        <span className="text-[11px] font-medium text-red-800">
+                          Hapus?
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDeleteSnapshot(entry.snapshotId);
+                            setConfirmDeleteId(null);
+                            setDeleteNotice(
+                              `Kertas kerja "${entry.namaFile}" berhasil dihapus${isActive ? ' dan dashboard dialihkan ke versi data sebelumnya' : ''}.`,
+                            );
+                          }}
+                          className="px-2 py-0.5 rounded text-[11px] font-bold bg-red-700 text-white hover:bg-red-800 whitespace-nowrap"
+                        >
+                          Ya, Hapus
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-2 py-0.5 rounded text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+                        >
+                          Batal
+                        </button>
+                      </div>
+                    )
+                  )}
                 </div>
               </div>
 
