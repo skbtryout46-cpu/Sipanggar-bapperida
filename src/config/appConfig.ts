@@ -52,6 +52,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
     id: 'data-anggaran',
     label: 'Data Anggaran',
     description: 'Rincian pagu Induk, Pergeseran 2, dan Perubahan',
+    hidden: true,
   },
   {
     id: 'realisasi-keuangan',
