@@ -89,7 +89,7 @@ export function DashboardPage({
   phase,
   settings,
   importHistory,
-  user: _user,
+  user,
   warningSummary,
   onOpenWarnings,
   onInspectKegiatan,
@@ -855,14 +855,16 @@ export function DashboardPage({
               </h2>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onNavigate('riwayat-pembaruan')}
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#1971f5] hover:text-blue-800 whitespace-nowrap shrink-0"
-            >
-              <span>Lihat Detail</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            {user.role === 'admin' && (
+              <button
+                type="button"
+                onClick={() => onNavigate('riwayat-pembaruan')}
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#1971f5] hover:text-blue-800 whitespace-nowrap shrink-0"
+              >
+                <span>Lihat Detail</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="overflow-x-auto border border-slate-200 rounded-xl flex-1">

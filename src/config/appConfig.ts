@@ -79,6 +79,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
     id: 'import-excel',
     label: 'Import Data Excel',
     description: 'Unggah dan validasi kertas kerja Excel terbaru',
+    adminOnly: true,
   },
   {
     id: 'laporan',
@@ -90,6 +91,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
     id: 'riwayat-pembaruan',
     label: 'Riwayat Pembaruan',
     description: 'Log impor kertas kerja dan komparasi data',
+    adminOnly: true,
   },
   {
     id: 'pengaturan',

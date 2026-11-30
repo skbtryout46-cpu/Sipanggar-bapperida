@@ -279,7 +279,7 @@ export default function App() {
             <MasterDataPage snapshot={activeSnapshot} phase={phase} />
           )}
 
-          {activePage === 'import-excel' && (
+          {activePage === 'import-excel' && user.role === 'admin' && (
             <ImportExcelPage
               currentSnapshot={activeSnapshot}
               phase={phase}
@@ -302,7 +302,7 @@ export default function App() {
             />
           )}
 
-          {activePage === 'riwayat-pembaruan' && (
+          {activePage === 'riwayat-pembaruan' && user.role === 'admin' && (
             <RiwayatPembaruanPage
               history={workspace.importHistory}
               snapshots={workspace.snapshots}

@@ -125,7 +125,9 @@ export function Sidebar({
         }`}
         aria-label="Menu Utama SIPANGGAR"
       >
-        {SIDEBAR_NAV_ITEMS.filter((item) => !item.hidden).map((item) => {
+        {SIDEBAR_NAV_ITEMS.filter(
+          (item) => !item.hidden && (!item.adminOnly || user.role === 'admin'),
+        ).map((item) => {
           const Icon = NAV_ICONS[item.id];
           const isActive = activePage === item.id;
           const isImportRestricted = item.id === 'import-excel' && user.role !== 'admin';
