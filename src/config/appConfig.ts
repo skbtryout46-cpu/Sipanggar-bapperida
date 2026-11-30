@@ -84,6 +84,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
     id: 'laporan',
     label: 'Laporan',
     description: 'Ekspor laporan Excel (.xlsx) dan PDF siap cetak',
+    hidden: true,
   },
   {
     id: 'riwayat-pembaruan',
