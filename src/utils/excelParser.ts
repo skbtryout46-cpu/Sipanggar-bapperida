@@ -15,6 +15,20 @@ import {
   summarizeSubkegiatan,
 } from './budgetAnalytics';
 import { getPhaseLabel } from './formatters';
+import { fetchGoogleSheetProxyApi } from '../services/apiClient';
+
+const MAX_SPREADSHEET_BYTES = 10 * 1024 * 1024; // 10 MB
+const ALLOWED_SPREADSHEET_EXT = /\.(xlsx|xls|csv)$/i;
+
+function sanitizeSpreadsheetText(value: unknown): string {
+  const s = String(value ?? '');
+  if (!s) return '';
+  const trimmedStart = s.replace(/^[\s\u00A0]+/, '');
+  if (/^[=+\-@\t\r]/.test(trimmedStart)) {
+    return `'${s}`;
+  }
+  return s;
+}
 
 function parseIndoNumber(raw: unknown): number {
   if (typeof raw === 'number') {
@@ -582,6 +596,30 @@ function parseWorkbookObject(workbook: XLSX.WorkBook): ParsedExcelRowResult {
 }
 
 export async function parseExcelWorkbook(file: File): Promise<ParsedExcelRowResult> {
+  if (!ALLOWED_SPREADSHEET_EXT.test(file.name)) {
+    return {
+      items: [],
+      warnings: [],
+      errors: [
+        'Ekstensi berkas tidak didukung. Unggah berkas dengan format .xlsx, .xls, atau .csv.',
+      ],
+      detectedFormat: 'tabular_sipanggar',
+      sheetName: '',
+      totalRawRows: 0,
+    };
+  }
+  if (file.size <= 0 || file.size > MAX_SPREADSHEET_BYTES) {
+    return {
+      items: [],
+      warnings: [],
+      errors: [
+        'Ukuran berkas tidak valid atau melebihi batas maksimum 10 MB.',
+      ],
+      detectedFormat: 'tabular_sipanggar',
+      sheetName: '',
+      totalRawRows: 0,
+    };
+  }
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, { type: 'array' });
   return parseWorkbookObject(workbook);
@@ -635,57 +673,28 @@ export async function parseSpreadsheetFromUrl(rawUrl: string): Promise<{
   }
 
   try {
-    const res = await fetch(fetchUrl);
-    if (!res.ok) {
-      return {
-        result: {
-          items: [],
-          warnings: [],
-          errors: [
-            `Gagal mengambil data spreadsheet (HTTP ${res.status}). Pastikan Google Spreadsheet sudah diatur ke "Publikasikan ke web" (CSV) atau akses "Siapa saja yang memiliki link dapat melihat".`,
-          ],
-          detectedFormat: 'tabular_sipanggar',
-          sheetName: '',
-          totalRawRows: 0,
-        },
-        sourceLabel: fetchUrl,
-        byteLength: 0,
-      };
+    const proxyRes = await fetchGoogleSheetProxyApi(fetchUrl);
+    const binaryStr = atob(proxyRes.contentBase64);
+    const bytes = new Uint8Array(binaryStr.length);
+    for (let i = 0; i < binaryStr.length; i++) {
+      bytes[i] = binaryStr.charCodeAt(i);
     }
-
-    const contentType = res.headers.get('content-type') || '';
-    if (contentType.includes('text/html')) {
-      return {
-        result: {
-          items: [],
-          warnings: [],
-          errors: [
-            'Google mengembalikan halaman HTML/Login, bukan data CSV. Gunakan menu File → Bagikan → Publikasikan ke web (pilih format CSV) di Google Sheets, lalu tempel link tersebut di sini.',
-          ],
-          detectedFormat: 'tabular_sipanggar',
-          sheetName: '',
-          totalRawRows: 0,
-        },
-        sourceLabel: fetchUrl,
-        byteLength: 0,
-      };
-    }
-
-    const buffer = await res.arrayBuffer();
-    const workbook = XLSX.read(buffer, { type: 'array' });
+    const workbook = XLSX.read(bytes.buffer, { type: 'array' });
     const parsed = parseWorkbookObject(workbook);
     return {
       result: parsed,
       sourceLabel: `Google Spreadsheet (${fetchUrl.slice(0, 60)}${fetchUrl.length > 60 ? '…' : ''})`,
-      byteLength: buffer.byteLength,
+      byteLength: proxyRes.byteLength,
     };
-  } catch {
+  } catch (err) {
     return {
       result: {
         items: [],
         warnings: [],
         errors: [
-          'Browser tidak dapat mengakses URL spreadsheet secara langsung (terkendala izin akses/CORS). Gunakan menu "File → Bagikan → Publikasikan ke web (format CSV)" pada Google Sheets, atau unduh sebagai .xlsx lalu unggah melalui tab Unggah File.',
+          err instanceof Error
+            ? err.message
+            : 'Gagal mengakses tautan Google Spreadsheet melalui server. Pastikan spreadsheet dipublikasikan ke web (format CSV) atau unggah file .xlsx secara langsung.',
         ],
         detectedFormat: 'tabular_sipanggar',
         sheetName: '',
@@ -1362,15 +1371,15 @@ function parseHierarchicalLpjFormat(
 
 export function downloadExcelTemplate(snapshot: BudgetSnapshot): void {
   const rows = snapshot.items.map((item) => ({
-    'Program Kode': item.programKode,
-    'Program Nama': item.programNama,
-    'Kegiatan Kode': item.kegiatanKode,
-    'Kegiatan Nama': item.kegiatanNama,
-    'Subkegiatan Kode': item.subKegiatanKode,
-    'Subkegiatan Nama': item.subKegiatanNama,
-    'Rekening Kode': item.rekeningKode,
-    'Uraian': item.uraian,
-    'Sumber Dana': item.sumberDana,
+    'Program Kode': sanitizeSpreadsheetText(item.programKode),
+    'Program Nama': sanitizeSpreadsheetText(item.programNama),
+    'Kegiatan Kode': sanitizeSpreadsheetText(item.kegiatanKode),
+    'Kegiatan Nama': sanitizeSpreadsheetText(item.kegiatanNama),
+    'Subkegiatan Kode': sanitizeSpreadsheetText(item.subKegiatanKode),
+    'Subkegiatan Nama': sanitizeSpreadsheetText(item.subKegiatanNama),
+    'Rekening Kode': sanitizeSpreadsheetText(item.rekeningKode),
+    'Uraian': sanitizeSpreadsheetText(item.uraian),
+    'Sumber Dana': sanitizeSpreadsheetText(item.sumberDana),
     'Anggaran Induk': item.anggaranInduk,
     'Anggaran Pergeseran 2': item.anggaranPergeseran2,
     'Anggaran Perubahan': item.anggaranPerubahan,
@@ -1464,10 +1473,10 @@ export function exportLaporanExcel(
   const wsSub = XLSX.utils.json_to_sheet(
     subkegiatans.map((s, idx) => ({
       No: idx + 1,
-      Program: s.programNama,
-      Kegiatan: s.kegiatanNama,
-      'Kode Subkegiatan': s.kode,
-      Subkegiatan: s.nama,
+      Program: sanitizeSpreadsheetText(s.programNama),
+      Kegiatan: sanitizeSpreadsheetText(s.kegiatanNama),
+      'Kode Subkegiatan': sanitizeSpreadsheetText(s.kode),
+      Subkegiatan: sanitizeSpreadsheetText(s.nama),
       'Pagu Aktif': s.paguAktif,
       'Realisasi SPJ': s.realisasi,
       'Sisa Anggaran': s.sisa,
@@ -1494,15 +1503,15 @@ export function exportLaporanExcel(
     snapshot.items.map((item) => {
       const pagu = getPaguByPhase(item, phase);
       return {
-        'Program Kode': item.programKode,
-        'Program Nama': item.programNama,
-        'Kegiatan Kode': item.kegiatanKode,
-        'Kegiatan Nama': item.kegiatanNama,
-        'Subkegiatan Kode': item.subKegiatanKode,
-        'Subkegiatan Nama': item.subKegiatanNama,
-        'Rekening Kode': item.rekeningKode,
-        'Uraian': item.uraian,
-        'Sumber Dana': item.sumberDana,
+        'Program Kode': sanitizeSpreadsheetText(item.programKode),
+        'Program Nama': sanitizeSpreadsheetText(item.programNama),
+        'Kegiatan Kode': sanitizeSpreadsheetText(item.kegiatanKode),
+        'Kegiatan Nama': sanitizeSpreadsheetText(item.kegiatanNama),
+        'Subkegiatan Kode': sanitizeSpreadsheetText(item.subKegiatanKode),
+        'Subkegiatan Nama': sanitizeSpreadsheetText(item.subKegiatanNama),
+        'Rekening Kode': sanitizeSpreadsheetText(item.rekeningKode),
+        'Uraian': sanitizeSpreadsheetText(item.uraian),
+        'Sumber Dana': sanitizeSpreadsheetText(item.sumberDana),
         'Anggaran Induk': item.anggaranInduk,
         'Anggaran Pergeseran 2': item.anggaranPergeseran2,
         'Anggaran Perubahan': item.anggaranPerubahan,

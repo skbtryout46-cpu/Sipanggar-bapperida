@@ -115,11 +115,10 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   lastSyncedAt: null,
 };
 
-export const PREDEFINED_USERS: Array<UserAccount & { passwordDemo: string }> = [
+export const USER_ACCOUNT_DIRECTORY: UserAccount[] = [
   {
     id: 'usr-admin',
     username: 'keuangan.bapperida',
-    passwordDemo: 'bapperida2025',
     namaLengkap: 'Ernesta Bay Wea, SE',
     jabatan: 'Bendahara Pengeluaran / Pengelola Keuangan',
     nip: '198405122010011014',
@@ -129,7 +128,6 @@ export const PREDEFINED_USERS: Array<UserAccount & { passwordDemo: string }> = [
   {
     id: 'usr-pimpinan',
     username: 'kaban.bapperida',
-    passwordDemo: 'pimpinan2025',
     namaLengkap: 'HILDEGARDIS M. KASI, S.IP., MPA',
     jabatan: 'Kepala BAPPERIDA / Pengguna Anggaran',
     nip: '197607152003122012',

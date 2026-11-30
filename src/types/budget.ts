@@ -214,6 +214,8 @@ export interface AppSettings {
   storageMode: 'browser_local' | 'apps_script' | 'rest_api';
   remoteEndpointUrl: string;
   remoteApiToken: string;
+  hasRemoteApiToken?: boolean;
+  remoteApiTokenMasked?: string;
   lastSyncedAt: string | null;
 }
 
@@ -231,4 +233,49 @@ export interface ParsedExcelRowResult {
   detectedFormat: 'lpj_hierarki' | 'tabular_sipanggar';
   sheetName: string;
   totalRawRows: number;
+}
+
+export type AuditStatus = 'berhasil' | 'gagal' | 'ditolak';
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  userId: string;
+  username: string;
+  namaLengkap: string;
+  role: UserRole | 'anonim';
+  action: string;
+  target: string;
+  status: AuditStatus;
+  ipAddress: string;
+  detail: string;
+}
+
+export interface BackupRecordMeta {
+  id: string;
+  createdAt: string;
+  trigger: 'otomatis_berkala' | 'pra_perubahan' | 'manual';
+  createdBy: string;
+  snapshotCount: number;
+  activeSnapshotId: string;
+  tahunAnggaran: number;
+  checksumSha256: string;
+  sizeBytes: number;
+  note: string;
+}
+
+export interface AuthDirectoryAccount {
+  id: string;
+  username: string;
+  namaLengkap: string;
+  jabatan: string;
+  role: UserRole;
+  roleLabel: string;
+}
+
+export interface AuthStatusResponse {
+  needsSetup: boolean;
+  uninitializedUsernames: string[];
+  idleTimeoutMs: number;
+  accounts: AuthDirectoryAccount[];
 }

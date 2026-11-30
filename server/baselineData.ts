@@ -1,10 +1,10 @@
-import {
+import type {
   BudgetSnapshot,
   CashReconciliation,
   ImportHistoryEntry,
   RekeningItem,
-} from '../types/budget';
-import { OFFICIAL_PROGRAM_NAMES } from '../config/appConfig';
+} from '../src/types/budget.ts';
+import { OFFICIAL_PROGRAM_NAMES } from '../src/config/appConfig.ts';
 
 type CompactRow = [
   kegKode: string,

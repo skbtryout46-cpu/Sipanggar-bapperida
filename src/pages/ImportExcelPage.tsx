@@ -40,8 +40,8 @@ interface ImportExcelPageProps {
   onCommitImport: (
     newSnapshot: BudgetSnapshot,
     historyEntry: ImportHistoryEntry,
-  ) => void;
-  onDeleteSnapshot?: (snapshotId: string) => void;
+  ) => Promise<void> | void;
+  onDeleteSnapshot?: (snapshotId: string) => Promise<void> | void;
 }
 
 export function ImportExcelPage({
@@ -68,6 +68,8 @@ export function ImportExcelPage({
   const [diffSummary, setDiffSummary] = useState<SnapshotDiffSummary | null>(
     null,
   );
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [actionError, setActionError] = useState<string>('');
   const [successNotice, setSuccessNotice] = useState<string>('');
   const [confirmDeleteActive, setConfirmDeleteActive] = useState<boolean>(false);
 
@@ -120,10 +122,12 @@ export function ImportExcelPage({
     }
   };
 
-  const handleCommit = () => {
-    if (!parseResult || !sourceMeta || parseResult.items.length === 0 || !diffSummary) {
+  const handleCommit = async () => {
+    if (!parseResult || !sourceMeta || parseResult.items.length === 0 || !diffSummary || isSaving) {
       return;
     }
+    setActionError('');
+    setIsSaving(true);
 
     const now = new Date();
     const nowIso = now.toISOString();
@@ -204,14 +208,22 @@ export function ImportExcelPage({
       catatan: newSnapshot.catatan,
     };
 
-    onCommitImport(newSnapshot, historyEntry);
-    setSuccessNotice(
-      `Data kertas kerja "${sourceMeta.name}" (${parseResult.items.length} baris rekening) berhasil diterapkan sebagai snapshot aktif.`,
-    );
-    setSourceMeta(null);
-    setParseResult(null);
-    setDiffSummary(null);
-    setCatatan('');
+    try {
+      await onCommitImport(newSnapshot, historyEntry);
+      setSuccessNotice(
+        `Data kertas kerja "${sourceMeta.name}" (${parseResult.items.length} baris rekening) berhasil diterapkan sebagai snapshot aktif.`,
+      );
+      setSourceMeta(null);
+      setParseResult(null);
+      setDiffSummary(null);
+      setCatatan('');
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Gagal menyimpan pembaruan ke server.',
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   if (user.role !== 'admin') {
@@ -290,15 +302,26 @@ export function ImportExcelPage({
                 </span>
                 <button
                   type="button"
-                  onClick={() => {
+                  disabled={isSaving}
+                  onClick={async () => {
                     const deletedName = currentSnapshot.sumberBerkas;
-                    onDeleteSnapshot(currentSnapshot.id);
-                    setConfirmDeleteActive(false);
-                    setSuccessNotice(
-                      `Kertas kerja "${deletedName}" berhasil dihapus. Sistem otomatis kembali ke versi data sebelumnya.`,
-                    );
+                    setActionError('');
+                    setIsSaving(true);
+                    try {
+                      await onDeleteSnapshot(currentSnapshot.id);
+                      setConfirmDeleteActive(false);
+                      setSuccessNotice(
+                        `Kertas kerja "${deletedName}" berhasil dihapus. Sistem otomatis kembali ke versi data sebelumnya.`,
+                      );
+                    } catch (err) {
+                      setActionError(
+                        err instanceof Error ? err.message : 'Gagal menghapus snapshot di server.',
+                      );
+                    } finally {
+                      setIsSaving(false);
+                    }
                   }}
-                  className="px-2.5 py-1 rounded text-xs font-bold bg-red-700 text-white hover:bg-red-800 whitespace-nowrap"
+                  className="px-2.5 py-1 rounded text-xs font-bold bg-red-700 text-white hover:bg-red-800 whitespace-nowrap disabled:opacity-50"
                 >
                   Ya, Hapus
                 </button>
@@ -314,6 +337,12 @@ export function ImportExcelPage({
           </div>
         )}
       </section>
+
+      {actionError && (
+        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm font-medium">
+          {actionError}
+        </div>
+      )}
 
       {successNotice && (
         <div className="flex items-start gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm">

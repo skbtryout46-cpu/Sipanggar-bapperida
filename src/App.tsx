@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useMemo, useState } from 'react';
-import {
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type {
   AppSettings,
   BudgetPhase,
   BudgetSnapshot,
@@ -14,13 +14,20 @@ import {
   UserAccount,
 } from './types/budget';
 import {
-  loadActiveUser,
-  loadWorkspaceState,
-  resetWorkspaceToBaseline,
-  saveActiveUser,
-  saveWorkspaceState,
-} from './services/storageService';
-import { INITIAL_IMPORT_HISTORY, INITIAL_SNAPSHOT } from './data/initialSnapshot';
+  commitSnapshotImportApi,
+  deleteSnapshotApi,
+  fetchWorkspaceState,
+  logoutFromServer,
+  pingServerSession,
+  purgeLegacySensitiveBrowserStorage,
+  registerUnauthorizedHandler,
+  resetWorkspaceBaselineApi,
+  saveSettingsApi,
+  selectActiveSnapshotApi,
+  setInMemoryAuthToken,
+  updateQuarterlyApi,
+  type WorkspacePayload,
+} from './services/apiClient';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { KegiatanWarningModal } from './components/modals/KegiatanWarningModal';
@@ -37,10 +44,20 @@ import { LaporanPage } from './pages/LaporanPage';
 import { RiwayatPembaruanPage } from './pages/RiwayatPembaruanPage';
 import { PengaturanPage } from './pages/PengaturanPage';
 
+const ADMIN_ONLY_PAGES: Set<NavPageId> = new Set([
+  'import-excel',
+  'riwayat-pembaruan',
+]);
+
 export default function App() {
-  const [user, setUser] = useState<UserAccount | null>(() => loadActiveUser());
-  const [workspace, setWorkspace] = useState(() => loadWorkspaceState());
+  const [user, setUser] = useState<UserAccount | null>(null);
+  const [workspace, setWorkspace] = useState<WorkspacePayload | null>(null);
+  const [loadingWorkspace, setLoadingWorkspace] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string>('');
+  const [idleTimeoutMs, setIdleTimeoutMs] = useState<number>(15 * 60 * 1000);
+
   const [activePage, setActivePage] = useState<NavPageId>('dashboard');
+  const [viewSnapshotId, setViewSnapshotId] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
@@ -50,9 +67,113 @@ export default function App() {
     }
   });
   const [warningModalOpen, setWarningModalOpen] = useState(false);
-  const [monitoringKegiatanFilter, setMonitoringKegiatanFilter] = useState<string | null>(
-    null,
+  const [monitoringKegiatanFilter, setMonitoringKegiatanFilter] = useState<
+    string | null
+  >(null);
+  const [phaseOverride, setPhaseOverride] = useState<BudgetPhase | null>(null);
+
+  const lastActivityRef = useRef<number>(Date.now());
+
+  const clearClientSessionState = useCallback((notice = '') => {
+    setInMemoryAuthToken(null);
+    setUser(null);
+    setWorkspace(null);
+    setViewSnapshotId(null);
+    setPhaseOverride(null);
+    setWarningModalOpen(false);
+    setMobileMenuOpen(false);
+    setActivePage('dashboard');
+    setAuthNotice(notice);
+  }, []);
+
+  useEffect(() => {
+    purgeLegacySensitiveBrowserStorage();
+    registerUnauthorizedHandler((reason, message) => {
+      const msg =
+        reason === 'idle_timeout'
+          ? 'Sesi Anda diakhiri otomatis karena tidak ada aktivitas selama 15 menit.'
+          : message || 'Sesi Anda telah berakhir. Silakan login kembali.';
+      clearClientSessionState(msg);
+    });
+  }, [clearClientSessionState]);
+
+  const applyWorkspacePayload = useCallback((data: WorkspacePayload) => {
+    setWorkspace(data);
+    setViewSnapshotId(data.activeSnapshotId);
+    setPhaseOverride(data.settings.faseAnggaranAktif);
+  }, []);
+
+  const handleAuthenticated = useCallback(
+    async (payload: { user: UserAccount; idleTimeoutMs: number }) => {
+      setAuthNotice('');
+      setUser(payload.user);
+      setIdleTimeoutMs(payload.idleTimeoutMs || 15 * 60 * 1000);
+      lastActivityRef.current = Date.now();
+      setActivePage('dashboard');
+      setLoadingWorkspace(true);
+      try {
+        const ws = await fetchWorkspaceState();
+        applyWorkspacePayload(ws);
+      } catch (err) {
+        clearClientSessionState(
+          err instanceof Error
+            ? err.message
+            : 'Gagal memuat data anggaran setelah login.',
+        );
+      } finally {
+        setLoadingWorkspace(false);
+      }
+    },
+    [applyWorkspacePayload, clearClientSessionState],
   );
+
+  const handleLogout = useCallback(async () => {
+    await logoutFromServer('manual');
+    clearClientSessionState('Anda telah keluar dari sistem SIPANGGAR dengan aman.');
+  }, [clearClientSessionState]);
+
+  // Pemantau Idle Session Timeout & validasi sesi periodik
+  useEffect(() => {
+    if (!user) return;
+    lastActivityRef.current = Date.now();
+
+    const bumpActivity = () => {
+      lastActivityRef.current = Date.now();
+    };
+
+    const events = [
+      'mousemove',
+      'mousedown',
+      'keydown',
+      'touchstart',
+      'scroll',
+    ] as const;
+    for (const ev of events) {
+      window.addEventListener(ev, bumpActivity, { passive: true });
+    }
+
+    const idleCheckTimer = window.setInterval(() => {
+      if (Date.now() - lastActivityRef.current >= idleTimeoutMs) {
+        logoutFromServer('idle_timeout').finally(() => {
+          clearClientSessionState(
+            'Sesi Anda diakhiri otomatis karena tidak ada aktivitas selama 15 menit.',
+          );
+        });
+      }
+    }, 10_000);
+
+    const passivePingTimer = window.setInterval(() => {
+      pingServerSession(true);
+    }, 60_000);
+
+    return () => {
+      for (const ev of events) {
+        window.removeEventListener(ev, bumpActivity);
+      }
+      window.clearInterval(idleCheckTimer);
+      window.clearInterval(passivePingTimer);
+    };
+  }, [user, idleTimeoutMs, clearClientSessionState]);
 
   const handleToggleSidebar = () => {
     setSidebarCollapsed((prev) => {
@@ -60,154 +181,130 @@ export default function App() {
       try {
         localStorage.setItem('sipanggar_sidebar_collapsed_v1', next ? '1' : '0');
       } catch {
-        // Abaikan error penyimpanan
+        // Abaikan error penyimpanan preferensi tata letak
       }
       return next;
     });
   };
 
-  const activeSnapshot = useMemo(
-    () =>
-      workspace.snapshots.find((s) => s.id === workspace.activeSnapshotId) ||
-      workspace.snapshots[0],
-    [workspace.snapshots, workspace.activeSnapshotId],
+  const handleSelectPage = useCallback(
+    (page: NavPageId) => {
+      if (user && user.role !== 'admin' && ADMIN_ONLY_PAGES.has(page)) {
+        setActivePage('dashboard');
+        return;
+      }
+      setActivePage(page);
+    },
+    [user],
   );
 
-  const [selectedYear, setSelectedYear] = useState<number>(
-    activeSnapshot.tahunAnggaran,
-  );
-  const [phase, setPhase] = useState<BudgetPhase>(
-    workspace.settings.faseAnggaranAktif,
-  );
+  const activeSnapshot = useMemo(() => {
+    if (!workspace) return null;
+    const targetId = viewSnapshotId || workspace.activeSnapshotId;
+    return (
+      workspace.snapshots.find((s) => s.id === targetId) ||
+      workspace.snapshots.find((s) => s.id === workspace.activeSnapshotId) ||
+      workspace.snapshots[0]
+    );
+  }, [workspace, viewSnapshotId]);
+
+  const phase: BudgetPhase =
+    phaseOverride || workspace?.settings.faseAnggaranAktif || 'perubahan';
 
   const programs = useMemo(
-    () => summarizePrograms(activeSnapshot.items, phase),
-    [activeSnapshot.items, phase],
+    () => (activeSnapshot ? summarizePrograms(activeSnapshot.items, phase) : []),
+    [activeSnapshot, phase],
   );
 
   const warningSummary = useMemo(
-    () => evaluateKegiatanWarnings(activeSnapshot.items, phase, workspace.settings),
-    [activeSnapshot.items, phase, workspace.settings],
+    () =>
+      activeSnapshot && workspace
+        ? evaluateKegiatanWarnings(activeSnapshot.items, phase, workspace.settings)
+        : null,
+    [activeSnapshot, phase, workspace],
   );
 
-  useEffect(() => {
-    saveWorkspaceState(workspace);
-  }, [workspace]);
-
-  const handleLogin = (loggedUser: UserAccount) => {
-    setUser(loggedUser);
-    saveActiveUser(loggedUser);
-    setActivePage('dashboard');
-  };
-
-  const handleLogout = () => {
-    setUser(null);
-    saveActiveUser(null);
-  };
-
   const handleSelectYear = (year: number) => {
-    setSelectedYear(year);
+    if (!workspace) return;
     const matching = workspace.snapshots.find((s) => s.tahunAnggaran === year);
     if (matching) {
-      setWorkspace((prev) => ({ ...prev, activeSnapshotId: matching.id }));
+      setViewSnapshotId(matching.id);
     }
   };
 
-  const handleSelectSnapshot = (snapshotId: string) => {
-    const found = workspace.snapshots.find((s) => s.id === snapshotId);
-    if (!found) return;
-    setSelectedYear(found.tahunAnggaran);
-    setWorkspace((prev) => ({ ...prev, activeSnapshotId: found.id }));
+  const handleSelectSnapshot = async (snapshotId: string) => {
+    const updated = await selectActiveSnapshotApi(snapshotId);
+    applyWorkspacePayload(updated);
   };
 
-  const handleCommitImport = (
+  const handleCommitImport = async (
     newSnapshot: BudgetSnapshot,
     historyEntry: ImportHistoryEntry,
   ) => {
-    setSelectedYear(newSnapshot.tahunAnggaran);
-    setWorkspace((prev) => ({
-      ...prev,
-      snapshots: [newSnapshot, ...prev.snapshots],
-      activeSnapshotId: newSnapshot.id,
-      importHistory: [historyEntry, ...prev.importHistory],
-    }));
+    const updated = await commitSnapshotImportApi(newSnapshot, historyEntry);
+    applyWorkspacePayload(updated);
   };
 
-  const handleDeleteSnapshot = (snapshotId: string) => {
-    setWorkspace((prev) => {
-      const remainingSnapshots = prev.snapshots.filter((s) => s.id !== snapshotId);
-      const remainingHistory = prev.importHistory.filter(
-        (h) => h.snapshotId !== snapshotId,
-      );
-
-      const safeSnapshots =
-        remainingSnapshots.length > 0 ? remainingSnapshots : [INITIAL_SNAPSHOT];
-      const safeHistory =
-        remainingSnapshots.length > 0 ? remainingHistory : INITIAL_IMPORT_HISTORY;
-
-      const nextActiveSnapshot =
-        prev.activeSnapshotId === snapshotId
-          ? safeSnapshots[0]
-          : safeSnapshots.find((s) => s.id === prev.activeSnapshotId) || safeSnapshots[0];
-
-      setSelectedYear(nextActiveSnapshot.tahunAnggaran);
-
-      return {
-        ...prev,
-        snapshots: safeSnapshots,
-        activeSnapshotId: nextActiveSnapshot.id,
-        importHistory: safeHistory,
-      };
-    });
+  const handleDeleteSnapshot = async (snapshotId: string) => {
+    const updated = await deleteSnapshotApi(snapshotId);
+    applyWorkspacePayload(updated);
   };
 
-  const handleUpdateQuarterlyData = (
+  const handleUpdateQuarterlyData = async (
     quarterlyData: QuarterlySnapshotEntry[],
     historisLengkap: boolean,
   ) => {
-    setWorkspace((prev) => ({
-      ...prev,
-      snapshots: prev.snapshots.map((snap) =>
-        snap.id === activeSnapshot.id
-          ? {
-              ...snap,
-              quarterlyData,
-              quarterlyHistorisLengkap: historisLengkap,
-            }
-          : snap,
-      ),
-    }));
+    if (!activeSnapshot) return;
+    const updated = await updateQuarterlyApi(
+      activeSnapshot.id,
+      quarterlyData,
+      historisLengkap,
+    );
+    applyWorkspacePayload(updated);
   };
 
-  const handleSaveSettings = (updated: AppSettings) => {
-    setPhase(updated.faseAnggaranAktif);
-    setWorkspace((prev) => ({
-      ...prev,
-      settings: updated,
-    }));
+  const handleSaveSettings = async (
+    updatedSettings: AppSettings,
+    clearRemoteToken = false,
+  ) => {
+    const updated = await saveSettingsApi(updatedSettings, clearRemoteToken);
+    applyWorkspacePayload(updated);
   };
 
-  const handleResetBaseline = () => {
-    const baseline = resetWorkspaceToBaseline();
-    setWorkspace(baseline);
-    setSelectedYear(baseline.snapshots[0].tahunAnggaran);
-    setPhase(baseline.settings.faseAnggaranAktif);
+  const handleResetBaseline = async () => {
+    const updated = await resetWorkspaceBaselineApi();
+    applyWorkspacePayload(updated);
   };
 
   const handleInspectKegiatan = (kegiatanKode: string) => {
     setMonitoringKegiatanFilter(kegiatanKode);
-    setActivePage('monitoring-subkegiatan');
+    handleSelectPage('monitoring-subkegiatan');
   };
 
   if (!user) {
-    return <LoginPage onLogin={handleLogin} />;
+    return (
+      <LoginPage
+        noticeMessage={authNotice}
+        onAuthenticated={handleAuthenticated}
+      />
+    );
+  }
+
+  if (loadingWorkspace || !workspace || !activeSnapshot || !warningSummary) {
+    return (
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center p-6">
+        <div className="bg-white rounded-xl border border-slate-200 px-6 py-5 text-sm font-semibold text-slate-700 shadow-xs">
+          Memuat data terautentikasi SIPANGGAR BAPPERIDA Kabupaten Nagekeo...
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen w-full max-w-full flex bg-[#f4f7fb] text-slate-900 overflow-x-clip">
       <Sidebar
         activePage={activePage}
-        onSelectPage={setActivePage}
+        onSelectPage={handleSelectPage}
         user={user}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
@@ -219,10 +316,10 @@ export default function App() {
         <Header
           activePage={activePage}
           snapshots={workspace.snapshots}
-          selectedYear={selectedYear}
+          selectedYear={activeSnapshot.tahunAnggaran}
           onSelectYear={handleSelectYear}
           phase={phase}
-          onChangePhase={setPhase}
+          onChangePhase={setPhaseOverride}
           user={user}
           onLogout={handleLogout}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
@@ -244,7 +341,7 @@ export default function App() {
               warningSummary={warningSummary}
               onOpenWarnings={() => setWarningModalOpen(true)}
               onInspectKegiatan={handleInspectKegiatan}
-              onNavigate={setActivePage}
+              onNavigate={handleSelectPage}
             />
           )}
 
@@ -286,7 +383,7 @@ export default function App() {
               settings={workspace.settings}
               user={user}
               canDeleteCurrentSnapshot={
-                activeSnapshot.id !== INITIAL_SNAPSHOT.id ||
+                activeSnapshot.id !== workspace.baselineSnapshotId ||
                 workspace.snapshots.length > 1
               }
               onCommitImport={handleCommitImport}
@@ -306,8 +403,8 @@ export default function App() {
             <RiwayatPembaruanPage
               history={workspace.importHistory}
               snapshots={workspace.snapshots}
-              activeSnapshotId={activeSnapshot.id}
-              baselineSnapshotId={INITIAL_SNAPSHOT.id}
+              activeSnapshotId={workspace.activeSnapshotId}
+              baselineSnapshotId={workspace.baselineSnapshotId}
               user={user}
               onSelectSnapshot={handleSelectSnapshot}
               onDeleteSnapshot={handleDeleteSnapshot}
@@ -321,6 +418,7 @@ export default function App() {
               user={user}
               onSaveSettings={handleSaveSettings}
               onResetBaseline={handleResetBaseline}
+              onWorkspaceReplaced={applyWorkspacePayload}
             />
           )}
         </main>
@@ -334,7 +432,7 @@ export default function App() {
         phase={phase}
         tahunAnggaran={activeSnapshot.tahunAnggaran}
         onInspectKegiatan={handleInspectKegiatan}
-        onNavigate={setActivePage}
+        onNavigate={handleSelectPage}
       />
     </div>
   );
