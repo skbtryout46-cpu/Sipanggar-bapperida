@@ -78,7 +78,7 @@ export function NagekeoSidebarArt() {
           Nagekeo Maju,
         </div>
         <div className="italic text-amber-200 font-semibold tracking-wide text-[11px] leading-snug drop-shadow">
-          Mandiri dan Berdaya Saing
+          Mandiri dan Berdaya Saing berlandaskan Iman dan Budaya
         </div>
       </div>
     </div>
