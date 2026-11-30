@@ -58,10 +58,10 @@ export function MasterDataPage({ snapshot, phase }: MasterDataPageProps) {
   const q = search.trim().toLowerCase();
 
   return (
-    <div className="space-y-6">
-      <section className="bg-white rounded-xl border border-slate-200 p-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
+    <div className="space-y-5">
+      <section className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+          <div className="min-w-0">
             <h2 className="text-base font-bold text-slate-900">
               Referensi Master Data Anggaran
             </h2>
@@ -70,7 +70,7 @@ export function MasterDataPage({ snapshot, phase }: MasterDataPageProps) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200 max-w-full">
             {(
               [
                 { id: 'program', label: `Program (${programs.length})` },
@@ -87,7 +87,7 @@ export function MasterDataPage({ snapshot, phase }: MasterDataPageProps) {
                   setTab(t.id);
                   setSearch('');
                 }}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                   tab === t.id
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'

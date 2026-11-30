@@ -140,7 +140,7 @@ export function MonitoringTriwulanPage({
   }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Peringatan Metodologi Anti Double-Counting */}
       <div
         className={`flex items-start gap-3 p-4 rounded-xl border text-xs sm:text-sm ${
@@ -167,7 +167,7 @@ export function MonitoringTriwulanPage({
       </div>
 
       {/* Grafik Perbandingan Triwulan */}
-      <section className="bg-white rounded-xl border border-slate-200 p-5">
+      <section className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5">
         <div className="mb-4">
           <h2 className="text-base font-bold text-slate-900">
             Grafik Target vs Realisasi Triwulan I – IV (TA {snapshot.tahunAnggaran})
@@ -178,7 +178,7 @@ export function MonitoringTriwulanPage({
               : 'Karena data historis TW I–III belum diisi, grafik hanya menampilkan posisi kumulatif tervalidasi pada Triwulan IV.'}
           </p>
         </div>
-        <div className="h-[320px] w-full">
+        <div className="h-[260px] sm:h-[300px] lg:h-[320px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 10, right: 16, left: 6, bottom: 8 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -283,7 +283,7 @@ export function MonitoringTriwulanPage({
 
       {/* Form Validasi Kumulatif Historis (Admin Only) */}
       {user.role === 'admin' && (
-        <section className="bg-white rounded-xl border border-slate-200 p-5">
+        <section className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5">
           <h3 className="text-base font-bold text-slate-900">
             Konfirmasi Data Kumulatif Historis (TW I – TW III)
           </h3>
@@ -291,7 +291,7 @@ export function MonitoringTriwulanPage({
             Jika Bagian Keuangan memiliki nilai SPJ kumulatif dari LPJ Triwulan I, II, dan III sebelumnya, masukkan di sini untuk menghitung realisasi murni per triwulan secara otomatis tanpa penghitungan ganda.
           </p>
 
-          <form onSubmit={handleSaveHistoricalCumulative} className="mt-4 grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+          <form onSubmit={handleSaveHistoricalCumulative} className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
             <div>
               <label htmlFor="tw1-kum" className="block text-xs font-semibold text-slate-700 mb-1">
                 Kumulatif s.d. TW I (Rp)

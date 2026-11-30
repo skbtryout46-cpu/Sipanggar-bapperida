@@ -45,49 +45,49 @@ export function RealisasiKeuanganPage({
   const cr = snapshot.cashReconciliation;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* KPI Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 2xl:gap-4">
+        <div className="bg-white rounded-xl border border-slate-200 p-4 2xl:p-5 min-w-0">
           <div className="text-xs font-medium text-slate-500">
             Total Realisasi SPJ Terverifikasi
           </div>
-          <div className="mt-2 text-2xl font-extrabold font-mono tabular-nums text-emerald-700">
+          <div className="mt-1.5 text-lg lg:text-xl 2xl:text-2xl font-extrabold font-mono tabular-nums text-emerald-700 whitespace-nowrap">
             {formatRupiah(globals.realisasi)}
           </div>
-          <div className="mt-1.5 text-xs text-slate-500">
+          <div className="mt-1.5 text-xs text-slate-500 break-words">
             Dari Pagu {formatRupiah(globals.paguAktif)} ({formatPersen(globals.persentase)})
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+        <div className="bg-white rounded-xl border border-slate-200 p-4 2xl:p-5 min-w-0">
           <div className="text-xs font-medium text-slate-500">
             Penerimaan SP2D &amp; Pajak (LPJ)
           </div>
-          <div className="mt-2 text-2xl font-extrabold font-mono tabular-nums text-blue-900">
+          <div className="mt-1.5 text-lg lg:text-xl 2xl:text-2xl font-extrabold font-mono tabular-nums text-blue-900 whitespace-nowrap">
             {cr ? formatRupiah(cr.jumlahPenerimaan) : 'Belum tersedia'}
           </div>
-          <div className="mt-1.5 text-xs text-slate-500">
+          <div className="mt-1.5 text-xs text-slate-500 break-words">
             {cr ? `SP2D: ${formatRupiah(cr.penerimaanSp2d)}` : 'Unggah lembar rekonsiliasi kas'}
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+        <div className="bg-white rounded-xl border border-slate-200 p-4 2xl:p-5 min-w-0">
           <div className="text-xs font-medium text-slate-500">
             Saldo Kas Bendahara Pengeluaran
           </div>
-          <div className="mt-2 text-2xl font-extrabold font-mono tabular-nums text-slate-900">
+          <div className="mt-1.5 text-lg lg:text-xl 2xl:text-2xl font-extrabold font-mono tabular-nums text-slate-900 whitespace-nowrap">
             {cr ? formatRupiah(cr.saldoKas) : 'Belum tersedia'}
           </div>
-          <div className="mt-1.5 text-xs text-slate-500">
+          <div className="mt-1.5 text-xs text-slate-500 break-words">
             {cr ? `Jumlah Pengeluaran: ${formatRupiah(cr.jumlahPengeluaran)}` : '—'}
           </div>
         </div>
       </div>
 
       {/* Grafik & Tabel Sumber Dana */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <section className="xl:col-span-5 bg-white rounded-xl border border-slate-200 p-5">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <section className="xl:col-span-5 bg-white rounded-xl border border-slate-200 p-4 2xl:p-5 min-w-0">
           <h2 className="text-base font-bold text-slate-900">
             Realisasi Berdasarkan Sumber Dana
           </h2>
@@ -130,7 +130,7 @@ export function RealisasiKeuanganPage({
           </div>
         </section>
 
-        <section className="xl:col-span-7 bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <section className="xl:col-span-7 bg-white rounded-xl border border-slate-200 overflow-hidden min-w-0">
           <div className="px-5 py-4 border-b border-slate-200">
             <h2 className="text-base font-bold text-slate-900">
               Rekapitulasi Realisasi per Sumber Dana &amp; Jenis Belanja
@@ -238,44 +238,44 @@ export function RealisasiKeuanganPage({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
             {/* Penerimaan */}
-            <div className="p-5">
+            <div className="p-4 sm:p-5 min-w-0">
               <h3 className="text-sm font-bold text-slate-900 mb-3">
                 A. Penerimaan Kas &amp; Pemotongan Pajak
               </h3>
               <dl className="divide-y divide-slate-100 text-xs">
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">SP2D (LS + UP/GU/TU)</dt>
-                  <dd className="font-mono tabular-nums font-semibold text-slate-900">
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">SP2D (LS + UP/GU/TU)</dt>
+                  <dd className="font-mono tabular-nums font-semibold text-slate-900 shrink-0">
                     {formatRupiah(cr.penerimaanSp2d)}
                   </dd>
                 </div>
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">Potongan Pajak — PPN</dt>
-                  <dd className="font-mono tabular-nums text-slate-800">{formatRupiah(cr.pajakPpn)}</dd>
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">Potongan Pajak — PPN</dt>
+                  <dd className="font-mono tabular-nums text-slate-800 shrink-0">{formatRupiah(cr.pajakPpn)}</dd>
                 </div>
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">Potongan Pajak — PPh-21</dt>
-                  <dd className="font-mono tabular-nums text-slate-800">{formatRupiah(cr.pajakPph21)}</dd>
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">Potongan Pajak — PPh-21</dt>
+                  <dd className="font-mono tabular-nums text-slate-800 shrink-0">{formatRupiah(cr.pajakPph21)}</dd>
                 </div>
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">Potongan Pajak — PPh-22</dt>
-                  <dd className="font-mono tabular-nums text-slate-800">{formatRupiah(cr.pajakPph22)}</dd>
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">Potongan Pajak — PPh-22</dt>
+                  <dd className="font-mono tabular-nums text-slate-800 shrink-0">{formatRupiah(cr.pajakPph22)}</dd>
                 </div>
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">Potongan Pajak — PPh-23</dt>
-                  <dd className="font-mono tabular-nums text-slate-800">{formatRupiah(cr.pajakPph23)}</dd>
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">Potongan Pajak — PPh-23</dt>
+                  <dd className="font-mono tabular-nums text-slate-800 shrink-0">{formatRupiah(cr.pajakPph23)}</dd>
                 </div>
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">Lain-lain (Pajak Catering)</dt>
-                  <dd className="font-mono tabular-nums text-slate-800">{formatRupiah(cr.lainLainCatering)}</dd>
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">Lain-lain (Pajak Catering)</dt>
+                  <dd className="font-mono tabular-nums text-slate-800 shrink-0">{formatRupiah(cr.lainLainCatering)}</dd>
                 </div>
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">Contra Post (CP)</dt>
-                  <dd className="font-mono tabular-nums text-slate-800">{formatRupiah(cr.cpPenerimaan)}</dd>
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">Contra Post (CP)</dt>
+                  <dd className="font-mono tabular-nums text-slate-800 shrink-0">{formatRupiah(cr.cpPenerimaan)}</dd>
                 </div>
-                <div className="pt-3 flex justify-between gap-4 font-bold text-slate-900">
-                  <dt>Jumlah Penerimaan</dt>
-                  <dd className="font-mono tabular-nums text-blue-900">
+                <div className="pt-3 flex justify-between gap-3 font-bold text-slate-900">
+                  <dt className="min-w-0">Jumlah Penerimaan</dt>
+                  <dd className="font-mono tabular-nums text-blue-900 shrink-0">
                     {formatRupiah(cr.jumlahPenerimaan)}
                   </dd>
                 </div>
@@ -283,46 +283,46 @@ export function RealisasiKeuanganPage({
             </div>
 
             {/* Pengeluaran */}
-            <div className="p-5">
+            <div className="p-4 sm:p-5 min-w-0">
               <h3 className="text-sm font-bold text-slate-900 mb-3">
                 B. Pengeluaran SPJ &amp; Penyetoran Pajak
               </h3>
               <dl className="divide-y divide-slate-100 text-xs">
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">SPJ (LS + UP/GU/TU)</dt>
-                  <dd className="font-mono tabular-nums font-semibold text-slate-900">
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">SPJ (LS + UP/GU/TU)</dt>
+                  <dd className="font-mono tabular-nums font-semibold text-slate-900 shrink-0">
                     {formatRupiah(cr.pengeluaranSpj)}
                   </dd>
                 </div>
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">Penyetoran Pajak — PPN</dt>
-                  <dd className="font-mono tabular-nums text-slate-800">{formatRupiah(cr.penyetoranPpn)}</dd>
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">Penyetoran Pajak — PPN</dt>
+                  <dd className="font-mono tabular-nums text-slate-800 shrink-0">{formatRupiah(cr.penyetoranPpn)}</dd>
                 </div>
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">Penyetoran Pajak — PPh-21</dt>
-                  <dd className="font-mono tabular-nums text-slate-800">{formatRupiah(cr.penyetoranPph21)}</dd>
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">Penyetoran Pajak — PPh-21</dt>
+                  <dd className="font-mono tabular-nums text-slate-800 shrink-0">{formatRupiah(cr.penyetoranPph21)}</dd>
                 </div>
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">Penyetoran Pajak — PPh-22</dt>
-                  <dd className="font-mono tabular-nums text-slate-800">{formatRupiah(cr.penyetoranPph22)}</dd>
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">Penyetoran Pajak — PPh-22</dt>
+                  <dd className="font-mono tabular-nums text-slate-800 shrink-0">{formatRupiah(cr.penyetoranPph22)}</dd>
                 </div>
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">Penyetoran Pajak — PPh-23</dt>
-                  <dd className="font-mono tabular-nums text-slate-800">{formatRupiah(cr.penyetoranPph23)}</dd>
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">Penyetoran Pajak — PPh-23</dt>
+                  <dd className="font-mono tabular-nums text-slate-800 shrink-0">{formatRupiah(cr.penyetoranPph23)}</dd>
                 </div>
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">Penyetoran Lain-lain (Catering)</dt>
-                  <dd className="font-mono tabular-nums text-slate-800">{formatRupiah(cr.penyetoranCatering)}</dd>
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">Penyetoran Lain-lain (Catering)</dt>
+                  <dd className="font-mono tabular-nums text-slate-800 shrink-0">{formatRupiah(cr.penyetoranCatering)}</dd>
                 </div>
-                <div className="py-2 flex justify-between gap-4">
-                  <dt className="text-slate-600">CP / UYHD</dt>
-                  <dd className="font-mono tabular-nums text-slate-800">
+                <div className="py-2 flex justify-between gap-3">
+                  <dt className="text-slate-600 min-w-0">CP / UYHD</dt>
+                  <dd className="font-mono tabular-nums text-slate-800 shrink-0">
                     {formatRupiah(cr.cpPengeluaran + cr.uyhd)}
                   </dd>
                 </div>
-                <div className="pt-3 flex justify-between gap-4 font-bold text-slate-900">
-                  <dt>Jumlah Pengeluaran</dt>
-                  <dd className="font-mono tabular-nums text-emerald-700">
+                <div className="pt-3 flex justify-between gap-3 font-bold text-slate-900">
+                  <dt className="min-w-0">Jumlah Pengeluaran</dt>
+                  <dd className="font-mono tabular-nums text-emerald-700 shrink-0">
                     {formatRupiah(cr.jumlahPengeluaran)}
                   </dd>
                 </div>

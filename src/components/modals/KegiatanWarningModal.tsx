@@ -85,7 +85,7 @@ export function KegiatanWarningModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-2.5 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="kegiatan-warning-modal-title"
@@ -93,9 +93,9 @@ export function KegiatanWarningModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-6xl max-h-[90vh] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-6xl max-h-[92vh] sm:max-h-[90vh] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
         {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-start justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 bg-slate-50">
           <div className="flex items-start gap-3 min-w-0">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
@@ -137,12 +137,12 @@ export function KegiatanWarningModal({
         </div>
 
         {/* Summary KPI Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200 bg-white">
-          <div className="px-6 py-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border-b border-slate-200 bg-white">
+          <div className="px-4 sm:px-6 py-3 sm:py-3.5 min-w-0">
             <div className="text-xs font-medium text-slate-500">
               Total Kegiatan Perlu Perhatian
             </div>
-            <div className="mt-1 text-xl font-extrabold font-mono tabular-nums text-slate-900">
+            <div className="mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-slate-900">
               {summary.totalPeringatan}{' '}
               <span className="text-xs font-semibold text-slate-500">
                 / {summary.totalKegiatanAktif} Kegiatan
@@ -150,31 +150,31 @@ export function KegiatanWarningModal({
             </div>
           </div>
 
-          <div className="px-6 py-3.5">
+          <div className="px-4 sm:px-6 py-3 sm:py-3.5 min-w-0">
             <div className="text-xs font-medium text-red-700 flex items-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>Belum Terealisasi (0%)</span>
             </div>
-            <div className="mt-1 text-xl font-extrabold font-mono tabular-nums text-red-700">
+            <div className="mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-red-700">
               {summary.belumCount} Kegiatan
             </div>
           </div>
 
-          <div className="px-6 py-3.5">
+          <div className="px-4 sm:px-6 py-3 sm:py-3.5 min-w-0">
             <div className="text-xs font-medium text-amber-800 flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span>Di Bawah Target (&lt;{summary.targetPersen}%)</span>
             </div>
-            <div className="mt-1 text-xl font-extrabold font-mono tabular-nums text-amber-700">
+            <div className="mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-amber-700">
               {summary.rendahCount} Kegiatan
             </div>
           </div>
 
-          <div className="px-6 py-3.5">
+          <div className="px-4 sm:px-6 py-3 sm:py-3.5 min-w-0">
             <div className="text-xs font-medium text-slate-500">
               Total Kekurangan ke Target ({summary.targetPersen}%)
             </div>
-            <div className="mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-slate-900">
+            <div className="mt-1 text-base sm:text-lg lg:text-xl font-extrabold font-mono tabular-nums text-slate-900 whitespace-nowrap">
               {formatRupiah(summary.totalKekuranganTargetNominal)}
             </div>
           </div>
@@ -182,9 +182,9 @@ export function KegiatanWarningModal({
 
         {/* Filter Bar */}
         {summary.totalPeringatan > 0 && (
-          <div className="px-6 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 sm:px-6 py-3 sm:py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg">
+              <div className="inline-flex flex-wrap items-center p-1 bg-slate-200/70 rounded-lg">
                 <button
                   type="button"
                   onClick={() => setStatusFilter('ALL')}
@@ -221,8 +221,8 @@ export function KegiatanWarningModal({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 flex-1 justify-end min-w-[260px]">
-              <div className="relative flex-1 max-w-xs min-w-[180px]">
+            <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:flex-1 justify-start lg:justify-end">
+              <div className="relative w-full sm:w-auto sm:flex-1 sm:max-w-xs">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
@@ -237,7 +237,7 @@ export function KegiatanWarningModal({
                 aria-label="Filter program pada peringatan kegiatan"
                 value={progFilter}
                 onChange={(e) => setProgFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 max-w-[210px] truncate"
+                className="w-full sm:w-auto px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 sm:max-w-[210px] truncate"
               >
                 <option value="ALL">Semua Program</option>
                 {programs.map((p) => (
@@ -255,7 +255,7 @@ export function KegiatanWarningModal({
                     e.target.value as 'persen_asc' | 'kekurangan_desc' | 'pagu_desc',
                   )
                 }
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800"
+                className="w-full sm:w-auto px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800"
               >
                 <option value="persen_asc">Serapan Terendah</option>
                 <option value="kekurangan_desc">Kekurangan Target Terbesar</option>
@@ -266,7 +266,7 @@ export function KegiatanWarningModal({
         )}
 
         {/* Table Content */}
-        <div className="flex-1 overflow-auto p-6">
+        <div className="flex-1 overflow-auto p-4 sm:p-6">
           {summary.totalPeringatan === 0 ? (
             <div className="py-12 text-center">
               <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-3" />
@@ -378,7 +378,7 @@ export function KegiatanWarningModal({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 border-t border-slate-200 bg-slate-50">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-3.5 border-t border-slate-200 bg-slate-50">
           <button
             type="button"
             onClick={() => {

@@ -59,12 +59,12 @@ export function PengaturanPage({
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-5 sm:space-y-6 w-full max-w-5xl">
       <StorageNoticeBanner settings={settings} />
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
         {/* Parameter Pemantauan */}
-        <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+        <section className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
           <div>
             <h2 className="text-base font-bold text-slate-900">
               Parameter Penilaian &amp; Instansi
@@ -160,7 +160,7 @@ export function PengaturanPage({
         </section>
 
         {/* Konfigurasi Layanan Penyimpanan Eksternal */}
-        <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+        <section className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
           <div>
             <h2 className="text-base font-bold text-slate-900">
               Layanan Penyimpanan &amp; Integrasi Backend
@@ -297,7 +297,7 @@ export function PengaturanPage({
                 <span>Pulihkan Data Awal Resmi</span>
               </button>
             ) : (
-              <div className="flex items-center gap-2 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg">
+              <div className="flex flex-wrap items-center gap-2 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">
                 <span className="text-xs font-medium text-red-800">
                   Kembalikan ke data baseline awal?
                 </span>

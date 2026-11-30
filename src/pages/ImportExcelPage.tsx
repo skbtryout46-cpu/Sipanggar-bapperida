@@ -200,8 +200,8 @@ export function ImportExcelPage({
 
   if (user.role !== 'admin') {
     return (
-      <div className="space-y-6">
-        <div className="bg-white rounded-xl border border-slate-200 p-8 text-center max-w-2xl mx-auto">
+      <div className="space-y-5 sm:space-y-6">
+        <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-8 text-center max-w-2xl mx-auto">
           <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
           </div>
@@ -231,7 +231,7 @@ export function ImportExcelPage({
     : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <StorageNoticeBanner settings={settings} />
 
       {successNotice && (
@@ -242,8 +242,8 @@ export function ImportExcelPage({
       )}
 
       {/* Langkah 1: Unduh Template & Konfigurasi Periode */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <section className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4 min-w-0">
           <div>
             <h2 className="text-base font-bold text-slate-900">
               1. Siapkan Kertas Kerja Spreadsheet
@@ -293,13 +293,13 @@ export function ImportExcelPage({
         </section>
 
         {/* Langkah 2: Unggah File atau Ambil dari Google Spreadsheet */}
-        <section className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between">
+        <section className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 flex flex-col justify-between min-w-0">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-base font-bold text-slate-900">
                 2. Ambil Data Spreadsheet Terbaru
               </h2>
-              <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200">
+              <div className="inline-flex flex-wrap items-center p-1 bg-slate-100 rounded-lg border border-slate-200 max-w-full">
                 <button
                   type="button"
                   onClick={() => setImportMode('file')}
@@ -346,10 +346,10 @@ export function ImportExcelPage({
                     e.preventDefault();
                     handleFileSelected(e.dataTransfer.files?.[0]);
                   }}
-                  className="mt-4 border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 rounded-xl p-8 text-center cursor-pointer transition-colors"
+                  className="mt-4 border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 rounded-xl p-5 sm:p-8 text-center cursor-pointer transition-colors"
                 >
                   <Upload className="w-8 h-8 text-blue-700 mx-auto" />
-                  <p className="mt-3 text-sm font-semibold text-slate-900">
+                  <p className="mt-3 text-sm font-semibold text-slate-900 break-words">
                     {sourceMeta
                       ? sourceMeta.name
                       : 'Klik untuk memilih berkas (.xlsx / .xls / .csv) atau seret ke area ini'}
@@ -419,12 +419,12 @@ export function ImportExcelPage({
 
       {/* Langkah 3: Preview Hasil Parsing & Komparasi Diff */}
       {parseResult && parseResult.errors.length === 0 && diffSummary && parsedTotals && (
-        <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-            <div>
+        <section className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+            <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs text-emerald-700 font-semibold">
-                <FileSpreadsheet className="w-4 h-4" />
-                <span>
+                <FileSpreadsheet className="w-4 h-4 shrink-0" />
+                <span className="break-words">
                   Terbaca dari sheet &ldquo;{parseResult.sheetName}&rdquo; ({parseResult.detectedFormat === 'tabular_sipanggar' ? 'Format Tabular SIPANGGAR' : 'Format Hierarki LPJ'})
                 </span>
               </div>
@@ -436,7 +436,7 @@ export function ImportExcelPage({
             <button
               type="button"
               onClick={handleCommit}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold bg-[#0f2447] text-white hover:bg-blue-900 transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg text-xs font-bold bg-[#0f2447] text-white hover:bg-blue-900 transition-colors whitespace-nowrap shrink-0"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Terapkan &amp; Simpan Pembaruan Data</span>
@@ -444,19 +444,19 @@ export function ImportExcelPage({
           </div>
 
           {/* Ringkasan Angka Baru vs Selisih */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 min-w-0">
               <div className="text-xs text-slate-500">Baris Rekening Valid</div>
-              <div className="text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1">
+              <div className="text-base lg:text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1">
                 {parseResult.items.length}
               </div>
               <div className="text-[11px] font-mono tabular-nums text-slate-500 mt-0.5">
                 {parsedTotals.jumlahProgram} Prog · {parsedTotals.jumlahKegiatan} Keg · {parsedTotals.jumlahSubkegiatan} Subkeg
               </div>
             </div>
-            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 min-w-0">
               <div className="text-xs text-slate-500">Total Pagu Baru</div>
-              <div className="text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1">
+              <div className="text-base lg:text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1 whitespace-nowrap">
                 {formatRupiah(parsedTotals.paguAktif)}
               </div>
               <div className="text-[11px] font-mono tabular-nums text-slate-500 mt-0.5">
@@ -464,9 +464,9 @@ export function ImportExcelPage({
                 {formatRupiah(diffSummary.selisihPagu)}
               </div>
             </div>
-            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 min-w-0">
               <div className="text-xs text-slate-500">Total Realisasi Baru</div>
-              <div className="text-lg font-extrabold font-mono tabular-nums text-emerald-700 mt-1">
+              <div className="text-base lg:text-lg font-extrabold font-mono tabular-nums text-emerald-700 mt-1 whitespace-nowrap">
                 {formatRupiah(parsedTotals.realisasi)}
               </div>
               <div className="text-[11px] font-mono tabular-nums text-slate-500 mt-0.5">
@@ -474,7 +474,7 @@ export function ImportExcelPage({
                 {formatRupiah(diffSummary.selisihRealisasi)}
               </div>
             </div>
-            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 min-w-0">
               <div className="text-xs text-slate-500">Perubahan Baris</div>
               <div className="text-xs font-semibold text-slate-800 mt-1.5 space-y-0.5">
                 <div>Baru: {diffSummary.itemBaru} · Berubah: {diffSummary.itemBerubah}</div>

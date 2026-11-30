@@ -1,6 +1,6 @@
 export function NagekeoSidebarArt() {
   return (
-    <div className="relative w-full h-36 overflow-hidden select-none">
+    <div className="relative w-full h-24 xl:h-28 2xl:h-32 overflow-hidden select-none">
       <svg
         viewBox="0 0 280 150"
         fill="none"
@@ -73,11 +73,11 @@ export function NagekeoSidebarArt() {
         <rect y="95" width="280" height="55" fill="url(#bottomScrim)" />
       </svg>
 
-      <div className="absolute inset-x-0 bottom-3 px-3 text-center">
-        <div className="italic text-white/95 font-bold tracking-wide text-[13px] leading-snug drop-shadow">
+      <div className="absolute inset-x-0 bottom-2 px-2.5 text-center">
+        <div className="italic text-white/95 font-bold tracking-wide text-xs xl:text-[13px] leading-tight drop-shadow">
           Nagekeo Maju,
         </div>
-        <div className="italic text-amber-200 font-semibold tracking-wide text-[11px] leading-snug drop-shadow">
+        <div className="italic text-amber-200 font-semibold tracking-wide text-[10px] xl:text-[10.5px] leading-tight drop-shadow mt-0.5">
           Mandiri dan Berdaya Saing berlandaskan Iman dan Budaya
         </div>
       </div>

@@ -7,6 +7,8 @@ import {
   History,
   LayoutDashboard,
   ListChecks,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Wallet,
   X,
@@ -22,6 +24,8 @@ interface SidebarProps {
   user: UserAccount;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 const NAV_ICONS: Record<NavPageId, React.ComponentType<{ className?: string }>> = {
@@ -43,11 +47,19 @@ export function Sidebar({
   user,
   mobileOpen,
   onCloseMobile,
+  collapsed = false,
+  onToggleCollapse,
 }: SidebarProps) {
-  const navContent = (
+  const renderNavContent = (isCollapsed: boolean) => (
     <div className="flex flex-col h-full bg-gradient-to-b from-[#0b2349] via-[#0e2a58] to-[#0d254c] text-slate-100 select-none">
       {/* Top Institutional Crest & Identity */}
-      <div className="relative px-5 pt-5 pb-4 text-center border-b border-white/10">
+      <div
+        className={`relative border-b border-white/10 transition-all ${
+          isCollapsed
+            ? 'px-2 pt-3 pb-3 text-center'
+            : 'px-4 pt-3.5 pb-3 2xl:px-5 2xl:pt-5 2xl:pb-4 text-center'
+        }`}
+      >
         <button
           type="button"
           onClick={onCloseMobile}
@@ -57,30 +69,60 @@ export function Sidebar({
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex justify-center mb-2.5">
-          <LogoNagekeo className="w-14 h-14 drop-shadow-md" />
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="hidden lg:inline-flex items-center justify-center absolute right-2 top-2 p-1.5 rounded-lg text-blue-200/80 hover:text-white hover:bg-white/10 transition-colors"
+            title={isCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
+            aria-label={isCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen className="w-4 h-4" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
+          </button>
+        )}
+
+        <div className={`flex justify-center ${isCollapsed ? 'mt-6 mb-1' : 'mb-2'}`}>
+          <LogoNagekeo
+            className={`drop-shadow-md transition-all ${
+              isCollapsed ? 'w-9 h-9' : 'w-11 h-11 2xl:w-14 2xl:h-14'
+            }`}
+          />
         </div>
 
-        <div className="text-lg font-extrabold tracking-wide text-white">
-          {INSTITUTION_INFO.appName}
-        </div>
-        <p className="mt-1 text-[11px] leading-snug text-blue-100/85">
-          {INSTITUTION_INFO.appFullName}
-        </p>
+        {!isCollapsed ? (
+          <>
+            <div className="text-base 2xl:text-lg font-extrabold tracking-wide text-white leading-tight">
+              {INSTITUTION_INFO.appName}
+            </div>
+            <p className="mt-0.5 text-[10.5px] 2xl:text-[11px] leading-snug text-blue-100/85">
+              {INSTITUTION_INFO.appFullName}
+            </p>
 
-        <div className="mt-3 pt-3 border-t border-white/15">
-          <div className="text-xs font-bold text-white tracking-wide">
+            <div className="mt-2 pt-2 2xl:mt-3 2xl:pt-3 border-t border-white/15">
+              <div className="text-[11px] 2xl:text-xs font-bold text-white tracking-wide">
+                BAPPERIDA
+              </div>
+              <div className="text-[10.5px] 2xl:text-[11px] text-blue-200/90">
+                Kabupaten Nagekeo
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="text-[10px] font-extrabold tracking-wider text-blue-100 mt-1">
             BAPPERIDA
           </div>
-          <div className="text-[11px] text-blue-200/90">
-            Kabupaten Nagekeo
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Navigation Links */}
       <nav
-        className="flex-1 overflow-y-auto px-3 py-3.5 space-y-1"
+        className={`flex-1 overflow-y-auto laptop-compact-nav space-y-0.5 2xl:space-y-1 ${
+          isCollapsed ? 'px-2 py-3' : 'px-2.5 py-2.5 2xl:px-3 2xl:py-3.5'
+        }`}
         aria-label="Menu Utama SIPANGGAR"
       >
         {SIDEBAR_NAV_ITEMS.filter((item) => !item.hidden).map((item) => {
@@ -92,11 +134,14 @@ export function Sidebar({
             <button
               key={item.id}
               type="button"
+              title={isCollapsed ? item.label : undefined}
               onClick={() => {
                 onSelectPage(item.id);
                 onCloseMobile();
               }}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-left text-[13px] font-medium transition-all ${
+              className={`w-full flex items-center rounded-lg text-left text-[12.5px] 2xl:text-[13px] font-medium transition-all ${
+                isCollapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 2xl:gap-3 px-3 py-2 2xl:py-2.5'
+              } ${
                 isActive
                   ? 'bg-[#1971f5] text-white shadow-md shadow-blue-950/40 font-semibold'
                   : 'text-blue-100/85 hover:bg-white/10 hover:text-white'
@@ -107,11 +152,15 @@ export function Sidebar({
                   isActive ? 'text-white' : 'text-blue-300/85'
                 }`}
               />
-              <span className="truncate flex-1">{item.label}</span>
-              {isImportRestricted && (
-                <span className="text-[10px] font-medium text-blue-300/80 shrink-0">
-                  Admin
-                </span>
+              {!isCollapsed && (
+                <>
+                  <span className="truncate flex-1">{item.label}</span>
+                  {isImportRestricted && (
+                    <span className="text-[10px] font-medium text-blue-300/80 shrink-0">
+                      Admin
+                    </span>
+                  )}
+                </>
               )}
             </button>
           );
@@ -119,29 +168,35 @@ export function Sidebar({
       </nav>
 
       {/* Scenic Nagekeo Footer */}
-      <div className="shrink-0">
-        <NagekeoSidebarArt />
-      </div>
+      {!isCollapsed && (
+        <div className="shrink-0">
+          <NagekeoSidebarArt />
+        </div>
+      )}
     </div>
   );
 
   return (
     <>
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-[256px] shrink-0 bg-[#0b2349]">
-        <div className="sticky top-0 h-screen">{navContent}</div>
+      {/* Desktop Sidebar (Collapsible & Proportional for 13" Laptop) */}
+      <aside
+        className={`hidden lg:block shrink-0 bg-[#0b2349] transition-[width] duration-200 ease-out no-print ${
+          collapsed ? 'w-[72px]' : 'w-[224px] xl:w-[236px] 2xl:w-[256px]'
+        }`}
+      >
+        <div className="sticky top-0 h-screen">{renderNavContent(collapsed)}</div>
       </aside>
 
       {/* Mobile & Tablet Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 lg:hidden flex no-print">
           <div
             className="fixed inset-0 bg-slate-950/60"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
           <div className="relative w-[264px] max-w-[85vw] h-full shadow-2xl z-10">
-            {navContent}
+            {renderNavContent(false)}
           </div>
         </div>
       )}

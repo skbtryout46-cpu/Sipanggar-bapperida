@@ -97,13 +97,13 @@ export function MonitoringSubkegiatanPage({
   }, [subkegiatans, progFilter, kegFilter, statusFilter, search, sortBy]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* 4 Summary Status Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 2xl:gap-4">
         <button
           type="button"
           onClick={() => setStatusFilter('ALL')}
-          className={`text-left rounded-xl border p-5 transition-colors ${
+          className={`text-left rounded-xl border p-4 2xl:p-5 transition-colors ${
             statusFilter === 'ALL'
               ? 'bg-[#0f2447] text-white border-[#0f2447]'
               : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-50'
@@ -112,7 +112,7 @@ export function MonitoringSubkegiatanPage({
           <div className={`text-xs font-medium ${statusFilter === 'ALL' ? 'text-blue-200' : 'text-slate-500'}`}>
             Total Subkegiatan
           </div>
-          <div className="mt-2 text-2xl font-extrabold font-mono tabular-nums">
+          <div className="mt-1.5 text-xl 2xl:text-2xl font-extrabold font-mono tabular-nums">
             {counts.total}
           </div>
           <div className={`mt-1.5 text-xs ${statusFilter === 'ALL' ? 'text-blue-100' : 'text-slate-500'}`}>
@@ -207,8 +207,8 @@ export function MonitoringSubkegiatanPage({
           </div>
         )}
 
-        <div className="p-5 border-b border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div className="md:col-span-4 relative">
+        <div className="p-4 sm:p-5 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3">
+          <div className="sm:col-span-2 xl:col-span-4 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -218,7 +218,7 @@ export function MonitoringSubkegiatanPage({
               className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
-          <div className="md:col-span-3">
+          <div className="xl:col-span-3">
             <select
               aria-label="Filter Program"
               value={progFilter}
@@ -237,7 +237,7 @@ export function MonitoringSubkegiatanPage({
               ))}
             </select>
           </div>
-          <div className="md:col-span-3">
+          <div className="xl:col-span-3">
             <select
               aria-label="Filter Kegiatan"
               value={kegFilter}
@@ -257,7 +257,7 @@ export function MonitoringSubkegiatanPage({
                 ))}
             </select>
           </div>
-          <div className="md:col-span-2 flex items-center gap-2">
+          <div className="sm:col-span-2 xl:col-span-2 flex items-center gap-2">
             <ArrowUpDown className="w-4 h-4 text-slate-400 shrink-0" />
             <select
               aria-label="Urutkan Subkegiatan"

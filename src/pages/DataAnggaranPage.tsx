@@ -70,45 +70,45 @@ export function DataAnggaranPage({ snapshot, phase }: DataAnggaranPageProps) {
   const selisihPerubahanInduk = globals.anggaranPerubahan - globals.anggaranInduk;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Phase Comparison Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 2xl:gap-4">
+        <div className="bg-white rounded-xl border border-slate-200 p-4 2xl:p-5 min-w-0">
           <div className="text-xs font-medium text-slate-500">Anggaran Induk</div>
-          <div className="mt-2 text-xl font-extrabold font-mono tabular-nums text-slate-900">
+          <div className="mt-1.5 text-base sm:text-lg xl:text-[17px] 2xl:text-xl font-extrabold font-mono tabular-nums text-slate-900 whitespace-nowrap">
             {formatRupiah(globals.anggaranInduk)}
           </div>
           <div className="mt-1.5 text-xs text-slate-500">Penetapan APBD Murni</div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+        <div className="bg-white rounded-xl border border-slate-200 p-4 2xl:p-5 min-w-0">
           <div className="text-xs font-medium text-slate-500">Anggaran Pergeseran II</div>
-          <div className="mt-2 text-xl font-extrabold font-mono tabular-nums text-slate-900">
+          <div className="mt-1.5 text-base sm:text-lg xl:text-[17px] 2xl:text-xl font-extrabold font-mono tabular-nums text-slate-900 whitespace-nowrap">
             {formatRupiah(globals.anggaranPergeseran2)}
           </div>
-          <div className="mt-1.5 text-xs font-mono tabular-nums text-slate-500">
+          <div className="mt-1.5 text-xs font-mono tabular-nums text-slate-500 break-words">
             Selisih vs Induk: {formatRupiah(globals.anggaranPergeseran2 - globals.anggaranInduk)}
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+        <div className="bg-white rounded-xl border border-slate-200 p-4 2xl:p-5 min-w-0">
           <div className="text-xs font-medium text-slate-500">Anggaran Perubahan</div>
-          <div className="mt-2 text-xl font-extrabold font-mono tabular-nums text-blue-900">
+          <div className="mt-1.5 text-base sm:text-lg xl:text-[17px] 2xl:text-xl font-extrabold font-mono tabular-nums text-blue-900 whitespace-nowrap">
             {formatRupiah(globals.anggaranPerubahan)}
           </div>
-          <div className="mt-1.5 text-xs font-mono tabular-nums text-emerald-700">
+          <div className="mt-1.5 text-xs font-mono tabular-nums text-emerald-700 break-words">
             +{formatRupiah(selisihPerubahanInduk)} dibanding Induk
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+        <div className="bg-white rounded-xl border border-slate-200 p-4 2xl:p-5 min-w-0">
           <div className="text-xs font-medium text-slate-500">
             Fase Dipilih Saat Ini
           </div>
-          <div className="mt-2 text-xl font-extrabold text-slate-900">
+          <div className="mt-1.5 text-base sm:text-lg xl:text-[17px] 2xl:text-xl font-extrabold text-slate-900 truncate">
             {getPhaseLabel(phase)}
           </div>
-          <div className="mt-1.5 text-xs font-mono tabular-nums text-slate-600">
+          <div className="mt-1.5 text-xs font-mono tabular-nums text-slate-600 break-words">
             Pagu Aktif: {formatRupiah(globals.paguAktif)}
           </div>
         </div>
@@ -195,8 +195,8 @@ export function DataAnggaranPage({ snapshot, phase }: DataAnggaranPageProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div className="md:col-span-5 relative">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+            <div className="sm:col-span-2 lg:col-span-5 relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -206,7 +206,7 @@ export function DataAnggaranPage({ snapshot, phase }: DataAnggaranPageProps) {
                 className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
             </div>
-            <div className="md:col-span-4">
+            <div className="lg:col-span-4">
               <select
                 aria-label="Filter Program Data Anggaran"
                 value={progFilter}
@@ -221,7 +221,7 @@ export function DataAnggaranPage({ snapshot, phase }: DataAnggaranPageProps) {
                 ))}
               </select>
             </div>
-            <div className="md:col-span-3">
+            <div className="lg:col-span-3">
               <select
                 aria-label="Filter Sumber Dana"
                 value={sumberFilter}

@@ -25,8 +25,8 @@ export function RiwayatPembaruanPage({
   );
 
   return (
-    <div className="space-y-6">
-      <section className="bg-white rounded-xl border border-slate-200 p-5">
+    <div className="space-y-5 sm:space-y-6">
+      <section className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5">
         <h2 className="text-base font-bold text-slate-900">
           Riwayat Impor &amp; Pembaruan Kertas Kerja
         </h2>
@@ -44,7 +44,7 @@ export function RiwayatPembaruanPage({
           return (
             <section
               key={entry.id}
-              className={`bg-white rounded-xl border p-5 transition-colors ${
+              className={`bg-white rounded-xl border p-4 sm:p-5 transition-colors ${
                 isActive ? 'border-blue-400' : 'border-slate-200'
               }`}
             >
@@ -78,7 +78,7 @@ export function RiwayatPembaruanPage({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 shrink-0">
-                  <div className="text-right">
+                  <div className="text-left lg:text-right">
                     <div className="text-[11px] text-slate-500">Total Pagu / Realisasi</div>
                     <div className="text-xs font-mono tabular-nums font-bold text-slate-900">
                       {formatRupiah(entry.totalPagu)}
@@ -115,7 +115,7 @@ export function RiwayatPembaruanPage({
 
               {isExpanded && (
                 <div className="mt-4 pt-4 border-t border-slate-200 space-y-3">
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 text-xs">
                     <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                       <div className="text-slate-500">Baris Valid</div>
                       <div className="font-mono font-bold text-slate-900 mt-0.5">

@@ -23,13 +23,13 @@ export function SubkegiatanDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-2.5 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="subkegiatan-modal-title"
     >
-      <div className="w-full max-w-5xl max-h-[90vh] flex flex-col bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden">
-        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200 bg-slate-50">
+      <div className="w-full max-w-5xl max-h-[92vh] sm:max-h-[90vh] flex flex-col bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden">
+        <div className="flex items-start justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 bg-slate-50">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-1">
               <span className="font-mono font-semibold text-blue-800">
@@ -61,37 +61,37 @@ export function SubkegiatanDetailModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 px-6 py-4 border-b border-slate-200 bg-white">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 bg-white">
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">
               Pagu ({getPhaseLabel(phase)})
             </p>
-            <p className="text-base font-bold font-mono tabular-nums text-slate-900 mt-0.5">
+            <p className="text-sm sm:text-base font-bold font-mono tabular-nums text-slate-900 mt-0.5 whitespace-nowrap">
               {formatRupiah(subkegiatan.paguAktif)}
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">Realisasi SPJ</p>
-            <p className="text-base font-bold font-mono tabular-nums text-emerald-700 mt-0.5">
+            <p className="text-sm sm:text-base font-bold font-mono tabular-nums text-emerald-700 mt-0.5 whitespace-nowrap">
               {formatRupiah(subkegiatan.realisasi)}
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">Sisa Anggaran</p>
-            <p className="text-base font-bold font-mono tabular-nums text-amber-700 mt-0.5">
+            <p className="text-sm sm:text-base font-bold font-mono tabular-nums text-amber-700 mt-0.5 whitespace-nowrap">
               {formatRupiah(subkegiatan.sisa)}
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">Persentase Realisasi</p>
-            <p className="text-base font-bold font-mono tabular-nums text-blue-800 mt-0.5">
+            <p className="text-sm sm:text-base font-bold font-mono tabular-nums text-blue-800 mt-0.5 whitespace-nowrap">
               {formatPersen(subkegiatan.persentase)}
             </p>
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto px-6 py-4">
-          <div className="flex items-center justify-between mb-3">
+        <div className="flex-1 overflow-auto px-4 sm:px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 className="text-sm font-semibold text-slate-900">
               Rincian Anggaran &amp; Realisasi per Kode Rekening ({subkegiatan.rekeningItems.length} item)
             </h3>
@@ -159,7 +159,7 @@ export function SubkegiatanDetailModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end px-6 py-3 border-t border-slate-200 bg-slate-50">
+        <div className="flex items-center justify-end px-4 sm:px-6 py-3 border-t border-slate-200 bg-slate-50">
           <button
             type="button"
             onClick={onClose}

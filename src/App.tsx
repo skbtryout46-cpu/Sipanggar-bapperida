@@ -41,10 +41,29 @@ export default function App() {
   const [workspace, setWorkspace] = useState(() => loadWorkspaceState());
   const [activePage, setActivePage] = useState<NavPageId>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('sipanggar_sidebar_collapsed_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [warningModalOpen, setWarningModalOpen] = useState(false);
   const [monitoringKegiatanFilter, setMonitoringKegiatanFilter] = useState<string | null>(
     null,
   );
+
+  const handleToggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('sipanggar_sidebar_collapsed_v1', next ? '1' : '0');
+      } catch {
+        // Abaikan error penyimpanan
+      }
+      return next;
+    });
+  };
 
   const activeSnapshot = useMemo(
     () =>
@@ -156,13 +175,15 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#f4f7fb] text-slate-900">
+    <div className="min-h-screen w-full max-w-full flex bg-[#f4f7fb] text-slate-900 overflow-x-clip">
       <Sidebar
         activePage={activePage}
         onSelectPage={setActivePage}
         user={user}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={handleToggleSidebar}
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
@@ -176,12 +197,14 @@ export default function App() {
           user={user}
           onLogout={handleLogout}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          sidebarCollapsed={sidebarCollapsed}
+          onToggleSidebar={handleToggleSidebar}
           kegiatanWarningCount={warningSummary.totalPeringatan}
           targetPersen={warningSummary.targetPersen}
           onOpenWarnings={() => setWarningModalOpen(true)}
         />
 
-        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-3 sm:p-4 lg:p-5 2xl:p-6 max-w-[1600px] w-full mx-auto min-w-0">
           {activePage === 'dashboard' && (
             <DashboardPage
               snapshot={activeSnapshot}

@@ -34,10 +34,10 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-100 flex flex-col justify-center py-4 sm:py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         {/* Left Institutional Column */}
-        <div className="lg:col-span-6 bg-[#0f2447] text-white p-8 sm:p-10 flex flex-col justify-between">
+        <div className="lg:col-span-6 bg-[#0f2447] text-white p-6 sm:p-8 lg:p-9 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-3.5">
               <LogoNagekeo className="w-12 h-12 shrink-0" />
@@ -51,14 +51,14 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               </div>
             </div>
 
-            <h1 className="mt-8 text-2xl sm:text-3xl font-bold leading-tight text-white [text-wrap:balance]">
+            <h1 className="mt-6 lg:mt-7 text-xl sm:text-2xl xl:text-[28px] font-bold leading-tight text-white [text-wrap:balance]">
               Digitalisasi Pemantauan Anggaran dan Realisasi Keuangan
             </h1>
-            <p className="mt-3 text-sm text-blue-100/90 leading-relaxed">
+            <p className="mt-3 text-xs sm:text-sm text-blue-100/90 leading-relaxed">
               {INSTITUTION_INFO.agencyFullName}
             </p>
 
-            <div className="mt-8 space-y-3 text-xs text-blue-100/85 border-t border-white/15 pt-6">
+            <div className="mt-6 space-y-3 text-xs text-blue-100/85 border-t border-white/15 pt-5">
               <div className="flex items-start gap-2.5">
                 <Shield className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <span>
@@ -74,13 +74,13 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             </div>
           </div>
 
-          <div className="mt-10 pt-5 border-t border-white/10 text-xs text-blue-200/75">
+          <div className="mt-6 lg:mt-8 pt-4 border-t border-white/10 text-xs text-blue-200/75">
             {INSTITUTION_INFO.location}
           </div>
         </div>
 
         {/* Right Auth Column */}
-        <div className="lg:col-span-6 p-8 sm:p-10 flex flex-col justify-center">
+        <div className="lg:col-span-6 p-6 sm:p-8 lg:p-9 flex flex-col justify-center">
           <div>
             <h2 className="text-xl font-bold text-slate-900">
               Masuk ke Dashboard SIPANGGAR

@@ -185,33 +185,33 @@ export function DashboardPage({
   }, [kegiatans, kegProgFilter, settings.ambangRealisasiBaik]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 2xl:space-y-5">
       {/* 1. Empat Kartu KPI Utama Berwarna Gradien */}
       <section
         aria-label="Ringkasan Anggaran Utama"
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-3.5 2xl:gap-4"
       >
         {/* Kartu 1: Total Pagu Anggaran (Biru) */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#2374f7] via-[#175cd3] to-[#0f3f9c] text-white p-5 shadow-sm">
-          <div className="flex items-start gap-3.5 relative z-10">
-            <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-              <Wallet className="w-6 h-6 text-white" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#2374f7] via-[#175cd3] to-[#0f3f9c] text-white p-4 2xl:p-5 shadow-sm">
+          <div className="flex items-start gap-2.5 xl:gap-3 2xl:gap-3.5 relative z-10">
+            <div className="w-9 h-9 xl:w-10 xl:h-10 2xl:w-11 2xl:h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <Wallet className="w-4 h-4 xl:w-5 xl:h-5 2xl:w-6 2xl:h-6 text-white" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-medium text-blue-100">
+              <div className="text-[11px] 2xl:text-xs font-medium text-blue-100">
                 Total Pagu Anggaran
               </div>
-              <div className="mt-1 text-base sm:text-lg 2xl:text-[21px] font-extrabold font-mono tabular-nums tracking-tight whitespace-nowrap">
+              <div className="mt-1 text-base sm:text-lg xl:text-[15.5px] 2xl:text-[20px] font-extrabold font-mono tabular-nums tracking-tight whitespace-nowrap">
                 {formatRupiah(globals.paguAktif)}
               </div>
-              <div className="mt-1.5 text-[11px] text-blue-100/90">
+              <div className="mt-1 text-[10.5px] 2xl:text-[11px] text-blue-100/90">
                 {getPhaseLabel(phase)} · {globals.jumlahProgram} Program Resmi
               </div>
             </div>
           </div>
           <svg
             viewBox="0 0 120 40"
-            className="absolute right-2 bottom-0 w-28 h-10 text-white/10 pointer-events-none"
+            className="absolute right-2 bottom-0 w-24 xl:w-28 h-9 xl:h-10 text-white/10 pointer-events-none"
             aria-hidden="true"
           >
             <rect x="10" y="24" width="12" height="16" rx="2" fill="currentColor" />
@@ -223,16 +223,16 @@ export function DashboardPage({
         </div>
 
         {/* Kartu 2: Total Realisasi SPJ (Hijau) */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#16b364] via-[#0e9350] to-[#066938] text-white p-5 shadow-sm">
-          <div className="flex items-start gap-3.5 relative z-10">
-            <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-              <Coins className="w-6 h-6 text-white" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#16b364] via-[#0e9350] to-[#066938] text-white p-4 2xl:p-5 shadow-sm">
+          <div className="flex items-start gap-2.5 xl:gap-3 2xl:gap-3.5 relative z-10">
+            <div className="w-9 h-9 xl:w-10 xl:h-10 2xl:w-11 2xl:h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <Coins className="w-4 h-4 xl:w-5 xl:h-5 2xl:w-6 2xl:h-6 text-white" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-medium text-emerald-100">
+              <div className="text-[11px] 2xl:text-xs font-medium text-emerald-100">
                 Total Realisasi SPJ
               </div>
-              <div className="mt-1 text-base sm:text-lg 2xl:text-[21px] font-extrabold font-mono tabular-nums tracking-tight whitespace-nowrap">
+              <div className="mt-1 text-base sm:text-lg xl:text-[15.5px] 2xl:text-[20px] font-extrabold font-mono tabular-nums tracking-tight whitespace-nowrap">
                 {formatRupiah(globals.realisasi)}
               </div>
               <div className="mt-1.5 text-[11px] text-emerald-100/95">
@@ -254,26 +254,26 @@ export function DashboardPage({
         </div>
 
         {/* Kartu 3: Sisa Anggaran (Oranye / Amber) */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#f7a81b] via-[#e68a00] to-[#c76a00] text-white p-5 shadow-sm">
-          <div className="flex items-start gap-3.5 relative z-10">
-            <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-              <PieChartIcon className="w-6 h-6 text-white" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#f7a81b] via-[#e68a00] to-[#c76a00] text-white p-4 2xl:p-5 shadow-sm">
+          <div className="flex items-start gap-2.5 xl:gap-3 2xl:gap-3.5 relative z-10">
+            <div className="w-9 h-9 xl:w-10 xl:h-10 2xl:w-11 2xl:h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+              <PieChartIcon className="w-4 h-4 xl:w-5 xl:h-5 2xl:w-6 2xl:h-6 text-white" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-medium text-amber-50">
+              <div className="text-[11px] 2xl:text-xs font-medium text-amber-50">
                 Sisa Anggaran
               </div>
-              <div className="mt-1 text-base sm:text-lg 2xl:text-[21px] font-extrabold font-mono tabular-nums tracking-tight whitespace-nowrap">
+              <div className="mt-1 text-base sm:text-lg xl:text-[15.5px] 2xl:text-[20px] font-extrabold font-mono tabular-nums tracking-tight whitespace-nowrap">
                 {formatRupiah(globals.sisa)}
               </div>
-              <div className="mt-1.5 text-[11px] text-amber-50/95">
+              <div className="mt-1 text-[10.5px] 2xl:text-[11px] text-amber-50/95">
                 Pagu Aktif dikurangi Realisasi SPJ
               </div>
             </div>
           </div>
           <svg
             viewBox="0 0 120 40"
-            className="absolute right-2 bottom-0 w-28 h-10 text-white/12 pointer-events-none"
+            className="absolute right-2 bottom-0 w-24 xl:w-28 h-9 xl:h-10 text-white/12 pointer-events-none"
             aria-hidden="true"
           >
             <rect x="10" y="22" width="12" height="18" rx="2" fill="currentColor" />
@@ -285,21 +285,21 @@ export function DashboardPage({
         </div>
 
         {/* Kartu 4: Persentase Realisasi (Biru Tua Navy) */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#163b72] via-[#102c57] to-[#0a1d3b] text-white p-5 shadow-sm">
-          <div className="flex items-start gap-3.5 relative z-10">
-            <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-              <Target className="w-6 h-6 text-white" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#163b72] via-[#102c57] to-[#0a1d3b] text-white p-4 2xl:p-5 shadow-sm">
+          <div className="flex items-start gap-2.5 xl:gap-3 2xl:gap-3.5 relative z-10">
+            <div className="w-9 h-9 xl:w-10 xl:h-10 2xl:w-11 2xl:h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <Target className="w-4 h-4 xl:w-5 xl:h-5 2xl:w-6 2xl:h-6 text-white" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-medium text-blue-200">
+              <div className="text-[11px] 2xl:text-xs font-medium text-blue-200">
                 Persentase Realisasi
               </div>
               <div className="mt-1 flex items-baseline gap-2.5">
-                <span className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums tracking-tight">
+                <span className="text-xl sm:text-2xl xl:text-[22px] 2xl:text-3xl font-extrabold font-mono tabular-nums tracking-tight">
                   {formatPersen(globals.persentase)}
                 </span>
               </div>
-              <div className="mt-2.5 w-full h-2 bg-white/15 rounded-full overflow-hidden">
+              <div className="mt-2 w-full h-2 bg-white/15 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-gradient-to-r from-emerald-400 to-teal-300 rounded-full transition-all duration-300"
                   style={{
@@ -307,7 +307,7 @@ export function DashboardPage({
                   }}
                 />
               </div>
-              <div className="mt-1.5 text-[11px] text-blue-200">
+              <div className="mt-1 text-[10.5px] 2xl:text-[11px] text-blue-200">
                 {globals.jumlahKegiatan} Kegiatan · {globals.jumlahSubkegiatan} Subkegiatan
               </div>
             </div>
@@ -323,7 +323,7 @@ export function DashboardPage({
       />
 
       {/* 2. Baris Kedua: Grafik Realisasi per Program */}
-      <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+      <section className="bg-white rounded-2xl border border-slate-200 p-4 2xl:p-5 shadow-xs flex flex-col justify-between min-w-0">
           <div className="flex items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-2.5">
               <div className="p-1.5 rounded-lg bg-blue-50 text-[#1971f5]">
@@ -366,9 +366,9 @@ export function DashboardPage({
           </div>
 
           {programView === 'donut' ? (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center my-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center my-auto">
               {/* Donut Chart dengan Center Total Realisasi */}
-              <div className="md:col-span-5 relative h-[230px]">
+              <div className="lg:col-span-4 relative h-[210px] sm:h-[225px] min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -377,8 +377,8 @@ export function DashboardPage({
                       nameKey="name"
                       cx="50%"
                       cy="50%"
-                      innerRadius={62}
-                      outerRadius={92}
+                      innerRadius={60}
+                      outerRadius={88}
                       paddingAngle={2.5}
                       stroke="#ffffff"
                       strokeWidth={2}
@@ -398,7 +398,7 @@ export function DashboardPage({
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-4">
-                  <div className="text-xl font-extrabold font-mono tabular-nums text-slate-900">
+                  <div className="text-lg sm:text-xl font-extrabold font-mono tabular-nums text-slate-900">
                     {formatPersen(globals.persentase)}
                   </div>
                   <div className="text-[11px] font-medium text-slate-500">
@@ -408,13 +408,13 @@ export function DashboardPage({
               </div>
 
               {/* Legend 4 Program Resmi Lengkap (Tanpa Disingkat) */}
-              <div className="md:col-span-7 space-y-2.5">
+              <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {programChartData.map((p) => (
                   <div
                     key={p.kode}
-                    className="flex items-start justify-between gap-3 p-2.5 rounded-xl bg-slate-50/80 border border-slate-100"
+                    className="flex items-start justify-between gap-2.5 p-2.5 2xl:p-3 rounded-xl bg-slate-50/80 border border-slate-100 min-w-0"
                   >
-                    <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="flex items-start gap-2 min-w-0">
                       <span
                         className="w-3 h-3 rounded-xs shrink-0 mt-1"
                         style={{ backgroundColor: p.color }}
@@ -424,7 +424,7 @@ export function DashboardPage({
                         <div className="text-[11px] font-bold text-slate-900 leading-snug">
                           {p.name}
                         </div>
-                        <div className="text-[10px] font-mono tabular-nums text-slate-500 mt-0.5">
+                        <div className="text-[10px] font-mono tabular-nums text-slate-500 mt-1 break-words">
                           Realisasi: {formatRupiah(p.realisasi)} / Pagu: {formatRupiah(p.pagu)}
                         </div>
                       </div>
@@ -477,15 +477,15 @@ export function DashboardPage({
         </section>
 
       {/* 3. Baris Ketiga: Monitoring Subkegiatan (Kiri) + Detail Realisasi Berdasarkan Kegiatan (Kanan) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 2xl:gap-5">
         {/* Kiri: Monitoring Subkegiatan */}
-        <section className="xl:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <div className="flex items-center gap-2.5">
-              <div className="p-1.5 rounded-lg bg-red-50 text-red-600">
+        <section className="xl:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 2xl:p-5 shadow-xs flex flex-col min-w-0">
+          <div className="flex items-center justify-between gap-3 mb-3.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="p-1.5 rounded-lg bg-red-50 text-red-600 shrink-0">
                 <AlertTriangle className="w-4 h-4" />
               </div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                 Monitoring Subkegiatan
               </h2>
             </div>
@@ -493,7 +493,7 @@ export function DashboardPage({
             <button
               type="button"
               onClick={() => onNavigate('monitoring-subkegiatan')}
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#1971f5] hover:text-blue-800 whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#1971f5] hover:text-blue-800 whitespace-nowrap shrink-0"
             >
               <span>Lihat Semua</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -501,7 +501,7 @@ export function DashboardPage({
           </div>
 
           {/* 3 Tinted Summary Boxes */}
-          <div className="grid grid-cols-3 gap-2.5 mb-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3.5">
             <button
               type="button"
               onClick={() =>
@@ -631,14 +631,14 @@ export function DashboardPage({
         </section>
 
         {/* Kanan: Detail Realisasi Berdasarkan Kegiatan (Horizontal Bar Chart) */}
-        <section className="xl:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-1.5 rounded-lg bg-blue-50 text-[#1971f5]">
+        <section className="xl:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 2xl:p-5 shadow-xs flex flex-col min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="p-1.5 rounded-lg bg-blue-50 text-[#1971f5] shrink-0">
                 <BarChart2 className="w-4 h-4" />
               </div>
-              <div>
-                <h2 className="text-base font-bold text-slate-900">
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                   Detail Realisasi Berdasarkan Kegiatan
                 </h2>
                 <p className="text-[11px] text-slate-500">
@@ -660,7 +660,7 @@ export function DashboardPage({
               aria-label="Filter Program Kegiatan"
               value={kegProgFilter}
               onChange={(e) => setKegProgFilter(e.target.value)}
-              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-slate-50 text-slate-800 max-w-[235px] truncate"
+              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-slate-50 text-slate-800 w-full sm:w-auto sm:max-w-[220px] truncate"
             >
               <option value="ALL">Semua Program (Top 6 Pagu)</option>
               {warningSummary.totalPeringatan > 0 && (
@@ -687,12 +687,12 @@ export function DashboardPage({
             </span>
           </div>
 
-          <div className="flex-1 min-h-[330px] w-full">
+          <div className="flex-1 h-[280px] sm:h-[310px] xl:h-[330px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={filteredKegiatan}
                 layout="vertical"
-                margin={{ top: 6, right: 56, left: 10, bottom: 6 }}
+                margin={{ top: 6, right: 48, left: 4, bottom: 6 }}
                 barGap={3}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
@@ -706,8 +706,8 @@ export function DashboardPage({
                 <YAxis
                   type="category"
                   dataKey="namaPendek"
-                  width={155}
-                  tick={{ fontSize: 10.5, fill: '#334155', fontWeight: 500 }}
+                  width={132}
+                  tick={{ fontSize: 10, fill: '#334155', fontWeight: 500 }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -757,15 +757,15 @@ export function DashboardPage({
       </div>
 
       {/* 4. Baris Keempat: Ringkasan Status Realisasi (Kiri) + Riwayat Pembaruan Data (Kanan) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 2xl:gap-5">
         {/* Kiri: Ringkasan Status Realisasi */}
-        <section className="xl:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-blue-50 text-[#1971f5]">
+        <section className="xl:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 2xl:p-5 shadow-xs flex flex-col justify-between min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="p-1.5 rounded-lg bg-blue-50 text-[#1971f5] shrink-0">
                 <PieChartIcon className="w-4 h-4" />
               </div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                 Ringkasan Status Realisasi
               </h2>
             </div>
@@ -784,11 +784,11 @@ export function DashboardPage({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl bg-emerald-50/85 border border-emerald-200">
+          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2.5 2xl:gap-3">
+            <div className="p-3 2xl:p-3.5 rounded-xl bg-emerald-50/85 border border-emerald-200">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                <span className="text-xl font-extrabold font-mono tabular-nums text-slate-900">
+                <span className="text-lg 2xl:text-xl font-extrabold font-mono tabular-nums text-slate-900">
                   {statusCounts.baik}
                 </span>
               </div>
@@ -798,10 +798,10 @@ export function DashboardPage({
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-amber-50/85 border border-amber-200">
+            <div className="p-3 2xl:p-3.5 rounded-xl bg-amber-50/85 border border-amber-200">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
-                <span className="text-xl font-extrabold font-mono tabular-nums text-slate-900">
+                <span className="text-lg 2xl:text-xl font-extrabold font-mono tabular-nums text-slate-900">
                   {statusCounts.rendah}
                 </span>
               </div>
@@ -813,10 +813,10 @@ export function DashboardPage({
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-rose-50/85 border border-rose-200">
+            <div className="p-3 2xl:p-3.5 rounded-xl bg-rose-50/85 border border-rose-200">
               <div className="flex items-center gap-2">
                 <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
-                <span className="text-xl font-extrabold font-mono tabular-nums text-slate-900">
+                <span className="text-lg 2xl:text-xl font-extrabold font-mono tabular-nums text-slate-900">
                   {statusCounts.belum}
                 </span>
               </div>
@@ -826,10 +826,10 @@ export function DashboardPage({
               <div className="text-[11px] text-red-700">(0%)</div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-blue-50/85 border border-blue-200">
+            <div className="p-3 2xl:p-3.5 rounded-xl bg-blue-50/85 border border-blue-200">
               <div className="flex items-center gap-2">
                 <Info className="w-5 h-5 text-[#1971f5] shrink-0" />
-                <span className="text-xl font-extrabold font-mono tabular-nums text-slate-900">
+                <span className="text-lg 2xl:text-xl font-extrabold font-mono tabular-nums text-slate-900">
                   {statusCounts.total}
                 </span>
               </div>
@@ -844,13 +844,13 @@ export function DashboardPage({
         </section>
 
         {/* Kanan: Riwayat Pembaruan Data */}
-        <section className="xl:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-blue-50 text-[#1971f5]">
+        <section className="xl:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 2xl:p-5 shadow-xs flex flex-col min-w-0">
+          <div className="flex items-center justify-between gap-2 mb-3.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="p-1.5 rounded-lg bg-blue-50 text-[#1971f5] shrink-0">
                 <Clock className="w-4 h-4" />
               </div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                 Riwayat Pembaruan Data
               </h2>
             </div>
@@ -858,7 +858,7 @@ export function DashboardPage({
             <button
               type="button"
               onClick={() => onNavigate('riwayat-pembaruan')}
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#1971f5] hover:text-blue-800 whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#1971f5] hover:text-blue-800 whitespace-nowrap shrink-0"
             >
               <span>Lihat Detail</span>
               <ArrowRight className="w-3.5 h-3.5" />
