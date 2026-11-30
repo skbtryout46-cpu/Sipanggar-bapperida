@@ -124,12 +124,14 @@ export function LoginPage({ noticeMessage, onAuthenticated }: LoginPageProps) {
   };
 
   const needsSetup = Boolean(authStatus?.needsSetup);
-  const needAdminSetup = authStatus?.uninitializedUsernames.includes(
-    'keuangan.bapperida',
-  );
-  const needPimpinanSetup = authStatus?.uninitializedUsernames.includes(
-    'kaban.bapperida',
-  );
+  const uninitializedList = Array.isArray(authStatus?.uninitializedUsernames)
+    ? authStatus.uninitializedUsernames
+    : [];
+  const needAdminSetup = uninitializedList.includes('keuangan.bapperida');
+  const needPimpinanSetup = uninitializedList.includes('kaban.bapperida');
+  const directoryAccounts = Array.isArray(authStatus?.accounts)
+    ? authStatus.accounts
+    : [];
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col justify-center py-4 sm:py-8 px-4 sm:px-6 lg:px-8">
@@ -374,13 +376,13 @@ export function LoginPage({ noticeMessage, onAuthenticated }: LoginPageProps) {
               </form>
 
               {/* Direktori Nama Pengguna Terdaftar (hanya mengisi username, tetap wajib kata sandi) */}
-              {authStatus && authStatus.accounts.length > 0 && (
+              {directoryAccounts.length > 0 && (
                 <div className="mt-7 pt-6 border-t border-slate-200">
                   <p className="text-xs font-semibold text-slate-500 mb-3">
                     Pilih Identitas Pengguna (Kata sandi tetap wajib diverifikasi):
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {authStatus.accounts.map((u) => (
+                    {directoryAccounts.map((u) => (
                       <button
                         key={u.id}
                         type="button"

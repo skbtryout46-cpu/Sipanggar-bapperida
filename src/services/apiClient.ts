@@ -107,9 +107,18 @@ async function apiRequest<T>(
   });
 
   const contentType = res.headers.get('content-type') || '';
-  const data = contentType.includes('application/json')
-    ? await res.json().catch(() => ({}))
-    : {};
+  if (!contentType.includes('application/json')) {
+    if (res.status === 401 && !config?.skipAuth && !config?.suppressUnauthorizedCallback) {
+      inMemoryAuthToken = null;
+      unauthorizedHandler?.(undefined, 'Sesi tidak valid.');
+    }
+    throw new ApiError(
+      'Layanan backend SIPANGGAR tidak aktif pada alamat ini. Jalankan aplikasi melalui server Node.js (npm start) atau URL aplikasi resmi.',
+      res.ok ? 503 : res.status,
+    );
+  }
+
+  const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
     const errMsg =

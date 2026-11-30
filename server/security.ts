@@ -226,8 +226,16 @@ export function securityHeadersMiddleware(
       let originAllowed = false;
       try {
         const originUrl = new URL(origin);
+        const originHost = originUrl.host.toLowerCase();
         const reqHost = (req.headers.host || '').toLowerCase();
-        if (originUrl.host.toLowerCase() === reqHost) {
+        const forwardedHost = String(req.headers['x-forwarded-host'] || '')
+          .split(',')[0]
+          .trim()
+          .toLowerCase();
+        if (
+          originHost === reqHost ||
+          (forwardedHost && originHost === forwardedHost)
+        ) {
           originAllowed = true;
         } else if (process.env.APP_URL) {
           const appUrl = new URL(process.env.APP_URL);
