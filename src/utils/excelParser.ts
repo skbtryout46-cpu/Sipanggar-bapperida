@@ -106,6 +106,94 @@ function findOfficialProgramCodeByName(rawName: string): string {
   return '';
 }
 
+function normalizeHierarchyParts(parts: string[]): string[] {
+  if (parts.length === 3) {
+    return [parts[0], parts[1].padStart(2, '0'), parts[2].padStart(2, '0')];
+  }
+  if (parts.length === 5) {
+    return [
+      parts[0],
+      parts[1].padStart(2, '0'),
+      parts[2].padStart(2, '0'),
+      parts[3],
+      parts[4].padStart(2, '0'),
+    ];
+  }
+  if (parts.length === 6) {
+    return [
+      parts[0],
+      parts[1].padStart(2, '0'),
+      parts[2].padStart(2, '0'),
+      parts[3],
+      parts[4].padStart(2, '0'),
+      parts[5].padStart(2, '0'),
+    ];
+  }
+  return parts;
+}
+
+function expandSquishedHierarchyTokens(tokens: string[]): string[] {
+  if (tokens.length === 5 && tokens[0] === '5') {
+    // Mis. "5 01 02 201 06" -> ['5','01','02','2','01','06']
+    if (/^[12]\d{2}$/.test(tokens[3]) && /^\d{1,2}$/.test(tokens[4])) {
+      return [
+        tokens[0],
+        tokens[1],
+        tokens[2],
+        tokens[3][0],
+        tokens[3].slice(1),
+        tokens[4],
+      ];
+    }
+    // Mis. "5 01 02 2 0106" -> ['5','01','02','2','01','06']
+    if (/^[12]$/.test(tokens[3]) && /^\d{4}$/.test(tokens[4])) {
+      return [
+        tokens[0],
+        tokens[1],
+        tokens[2],
+        tokens[3],
+        tokens[4].slice(0, 2),
+        tokens[4].slice(2),
+      ];
+    }
+    // Mis. "5 0102 2 01 06" -> ['5','01','02','2','01','06']
+    if (/^\d{4}$/.test(tokens[1]) && /^[12]$/.test(tokens[2])) {
+      return [
+        tokens[0],
+        tokens[1].slice(0, 2),
+        tokens[1].slice(2),
+        tokens[2],
+        tokens[3],
+        tokens[4],
+      ];
+    }
+  }
+  if (tokens.length === 4) {
+    // Mis. "50102 2 01 06" -> ['5','01','02','2','01','06']
+    if (/^5\d{4}$/.test(tokens[0]) && /^[12]$/.test(tokens[1])) {
+      return [
+        '5',
+        tokens[0].slice(1, 3),
+        tokens[0].slice(3, 5),
+        tokens[1],
+        tokens[2],
+        tokens[3],
+      ];
+    }
+    // Mis. "5 0102 2 01" -> ['5','01','02','2','01']
+    if (tokens[0] === '5' && /^\d{4}$/.test(tokens[1]) && /^[12]$/.test(tokens[2])) {
+      return [
+        '5',
+        tokens[1].slice(0, 2),
+        tokens[1].slice(2),
+        tokens[2],
+        tokens[3],
+      ];
+    }
+  }
+  return tokens;
+}
+
 /**
  * Mengurai kode rekening/program/kegiatan/subkegiatan menjadi segmen standar
  * Mendukung format berspasi ("5 01 01"), bertitik ("5.01.01"), maupun rapat ("50101" / "510201010024").
@@ -115,7 +203,7 @@ function parseApbdCodeParts(raw: unknown): string[] {
   if (!str) return [];
 
   const withoutPrefix = str
-    .replace(/^(program|kegiatan|sub\s*kegiatan|kode)\s*[:\-]?\s*/i, '')
+    .replace(/^(program|sub[\s.\-_]*kegiatan|kegiatan|kode)\s*[:\-]?\s*/i, '')
     .trim();
   const normalized = withoutPrefix
     .replace(/[.\-_/]+/g, ' ')
@@ -127,27 +215,28 @@ function parseApbdCodeParts(raw: unknown): string[] {
   const tokens = normalized.split(' ').filter(Boolean);
   const leadingNumeric: string[] = [];
   for (const t of tokens) {
-    if (/^\d{1,4}$/.test(t)) {
+    if (/^\d{1,5}$/.test(t)) {
       leadingNumeric.push(t);
       if (leadingNumeric.length === 6) break;
     } else {
       break;
     }
   }
-  if (leadingNumeric.length >= 2 && leadingNumeric[0] === '5') {
+  const expanded = expandSquishedHierarchyTokens(leadingNumeric);
+  if (expanded.length >= 2 && expanded[0] === '5') {
     // Pulihkan nol di depan bila sel diawali kata "Program" (mis. "Program 5.1.1" -> 5 01 01)
     if (
       /^program\b/i.test(str) &&
-      leadingNumeric.length === 3 &&
-      (leadingNumeric[1].length === 1 || leadingNumeric[2].length === 1)
+      expanded.length === 3 &&
+      (expanded[1].length === 1 || expanded[2].length === 1)
     ) {
       return [
-        leadingNumeric[0],
-        leadingNumeric[1].padStart(2, '0'),
-        leadingNumeric[2].padStart(2, '0'),
+        expanded[0],
+        expanded[1].padStart(2, '0'),
+        expanded[2].padStart(2, '0'),
       ];
     }
-    return leadingNumeric;
+    return expanded;
   }
 
   // Fallback untuk kode rapat tanpa spasi (mis. dari PDF ke Excel)
@@ -202,7 +291,10 @@ function parseApbdCodeParts(raw: unknown): string[] {
   return [];
 }
 
-function classifyApbdCode(parts: string[]):
+function classifyApbdCode(
+  parts: string[],
+  uraianHint = '',
+):
   | 'program'
   | 'kegiatan'
   | 'subkegiatan'
@@ -210,6 +302,22 @@ function classifyApbdCode(parts: string[]):
   | 'subtotal_belanja'
   | 'unknown' {
   if (parts.length === 0 || parts[0] !== '5') return 'unknown';
+
+  const looksLikeBelanjaUraian =
+    /^(belanja|honorarium|uang|tunjangan|gaji|iuran|jasa\s+tenaga|alat\s+tulis|atk\b|kertas|bahan|makanan|perjalanan)/i.test(
+      uraianHint.trim(),
+    );
+
+  // Deteksi subkegiatan yang kehilangan angka 0 di depan pada segmen ke-2 (mis. 5 1 02 2 01 06)
+  if (
+    parts.length === 6 &&
+    /^[12]$/.test(parts[3] || '') &&
+    (parts[4] || '').length <= 2 &&
+    (parts[5] || '').length <= 2 &&
+    !looksLikeBelanjaUraian
+  ) {
+    return 'subkegiatan';
+  }
 
   const isBelanjaBranch =
     parts[0] === '5' && /^[1-4]$/.test(parts[1] || '');
@@ -234,16 +342,16 @@ function classifyApbdCode(parts: string[]):
   if (
     parts.length === 5 &&
     !isBelanjaBranch &&
-    /^\d{2}$/.test(parts[1] || '') &&
-    /^\d{2}$/.test(parts[2] || '')
+    ((/^\d{2}$/.test(parts[1] || '') && /^\d{2}$/.test(parts[2] || '')) ||
+      (/^[12]$/.test(parts[3] || '') && (parts[4] || '').length <= 2))
   ) {
     return 'kegiatan';
   }
   if (
     parts.length === 6 &&
     !isBelanjaBranch &&
-    /^\d{2}$/.test(parts[1] || '') &&
-    /^\d{2}$/.test(parts[2] || '')
+    ((/^\d{2}$/.test(parts[1] || '') && /^\d{2}$/.test(parts[2] || '')) ||
+      (/^[12]$/.test(parts[3] || '') && (parts[5] || '').length <= 2))
   ) {
     return 'subkegiatan';
   }
@@ -709,12 +817,15 @@ function parseTabularFormat(
       lastProgNama = rawProgNama;
     }
 
-    const resolvedKegKode =
-      (kegParts.length >= 5
-        ? kegParts.slice(0, 5).join(' ')
+    const normalizedKegParts =
+      kegParts.length >= 5
+        ? normalizeHierarchyParts(kegParts.slice(0, 5))
         : subParts.length >= 5
-          ? subParts.slice(0, 5).join(' ')
-          : rawKegKode) ||
+          ? normalizeHierarchyParts(subParts.slice(0, 5))
+          : [];
+
+    const resolvedKegKode =
+      (normalizedKegParts.length === 5 ? normalizedKegParts.join(' ') : rawKegKode) ||
       lastKegKode ||
       (resolvedProgKode ? `${resolvedProgKode} 2 01` : '');
 
@@ -727,9 +838,17 @@ function parseTabularFormat(
       lastKegNama = rawKegNama;
     }
 
+    const normalizedSubParts =
+      subParts.length === 6 ? normalizeHierarchyParts(subParts) : [];
+    const subNamaChangedWithoutCode =
+      !rawSubKode &&
+      rawSubNama &&
+      lastSubNama &&
+      rawSubNama.trim().toLowerCase() !== lastSubNama.trim().toLowerCase();
+
     const resolvedSubKode =
-      (subParts.length === 6 ? subParts.join(' ') : rawSubKode) ||
-      lastSubKode ||
+      (normalizedSubParts.length === 6 ? normalizedSubParts.join(' ') : rawSubKode) ||
+      (subNamaChangedWithoutCode ? `${resolvedKegKode}-S${i}` : lastSubKode) ||
       (resolvedKegKode ? `${resolvedKegKode} 01` : '');
 
     if (resolvedSubKode && resolvedSubKode !== lastSubKode) {
@@ -829,8 +948,8 @@ function extractRowCodeParts(row: unknown[], preferredKodeCol: number): {
     }
   }
 
-  // Cek kolom awal secara langsung (hingga kolom indeks 5 jika ada kolom No/kosong)
-  for (let col = 0; col <= Math.min(5, row.length - 1); col++) {
+  // Cek kolom awal secara langsung (hingga kolom indeks 8 jika ada kolom No/kosong)
+  for (let col = 0; col <= Math.min(8, row.length - 1); col++) {
     const direct = parseApbdCodeParts(row[col]);
     if (direct.length >= 2) {
       return { parts: direct, codeColEndIdx: col };
@@ -838,16 +957,16 @@ function extractRowCodeParts(row: unknown[], preferredKodeCol: number): {
   }
 
   // Fallback jika kode terpecah menjadi beberapa kolom angka (mis. 5 | 01 | 01 | 2 | 01)
-  for (let startCol = 0; startCol < Math.min(4, row.length); startCol++) {
+  for (let startCol = 0; startCol < Math.min(5, row.length); startCol++) {
     const first = String(row[startCol] ?? '').trim();
     if (first !== '5') continue;
 
     const leadingTokens: string[] = ['5'];
     let lastIdx = startCol;
-    for (let col = startCol + 1; col < Math.min(startCol + 7, row.length); col++) {
+    for (let col = startCol + 1; col < Math.min(startCol + 8, row.length); col++) {
       const s = String(row[col] ?? '').trim();
       if (!s) continue;
-      if (/^\d{1,4}$/.test(s)) {
+      if (/^\d{1,5}$/.test(s)) {
         leadingTokens.push(s);
         lastIdx = col;
         if (leadingTokens.length === 6) break;
@@ -855,21 +974,109 @@ function extractRowCodeParts(row: unknown[], preferredKodeCol: number): {
         break;
       }
     }
+    const expanded = expandSquishedHierarchyTokens(leadingTokens);
     const isSplitBelanja =
-      leadingTokens.length >= 2 &&
-      /^[1-4]$/.test(leadingTokens[1]) &&
-      (leadingTokens.length === 2 || /^\d{2}$/.test(leadingTokens[2]));
+      expanded.length >= 2 &&
+      /^[1-4]$/.test(expanded[1]) &&
+      (expanded.length === 2 || /^\d{2}$/.test(expanded[2]));
     const isSplitHierarchy =
-      leadingTokens.length >= 3 &&
-      /^\d{2}$/.test(leadingTokens[1]) &&
-      /^\d{2}$/.test(leadingTokens[2]);
+      (expanded.length >= 3 &&
+        /^\d{2}$/.test(expanded[1]) &&
+        /^\d{2}$/.test(expanded[2])) ||
+      (expanded.length >= 5 &&
+        /^\d{1,2}$/.test(expanded[1]) &&
+        /^\d{1,2}$/.test(expanded[2]) &&
+        /^[12]$/.test(expanded[3] || '') &&
+        /^\d{1,2}$/.test(expanded[4] || ''));
 
     if (isSplitBelanja || isSplitHierarchy) {
-      return { parts: leadingTokens, codeColEndIdx: lastIdx };
+      return { parts: expanded, codeColEndIdx: lastIdx };
     }
   }
 
   return { parts: [], codeColEndIdx: -1 };
+}
+
+/**
+ * Memulihkan baris subkegiatan/kegiatan yang kehilangan digit '5' di awal (atau terdahului kolom No "1")
+ * dengan mencocokkan pola segmen terhadap program resmi/aktif (5 XX XX [1|2] XX XX).
+ */
+function recoverMissingLeadingFiveHierarchy(
+  row: unknown[],
+  currentProgKode: string,
+  uraianText: string,
+): { parts: string[]; kind: 'kegiatan' | 'subkegiatan' } | null {
+  if (!uraianText || isSummaryOrTotalRow(uraianText)) return null;
+  if (
+    /^(belanja|honorarium|uang|tunjangan|gaji|iuran|jasa\s+tenaga|alat\s+tulis|atk\b|kertas|bahan|makanan|perjalanan)/i.test(
+      uraianText.trim(),
+    )
+  ) {
+    return null;
+  }
+
+  const numStream: string[] = [];
+  for (let col = 0; col < Math.min(8, row.length); col++) {
+    const cell = String(row[col] ?? '').trim();
+    if (!cell) continue;
+    const cleaned = cell.replace(/[.\-_/]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/^\d+(\s+\d+)*$/.test(cleaned)) {
+      for (const tok of cleaned.split(' ')) {
+        if (/^\d{1,2}$/.test(tok)) numStream.push(tok);
+      }
+    } else if (numStream.length > 0) {
+      break;
+    }
+  }
+
+  if (numStream.length < 4) return null;
+
+  const activeProgParts = currentProgKode.split(' ');
+  const tryMatchWindow = (startIdx: number): { parts: string[]; kind: 'kegiatan' | 'subkegiatan' } | null => {
+    const slice = numStream.slice(startIdx);
+    // Pola A: [prog1, prog2, 1|2, kegNum, subNum] (kehilangan '5' saja)
+    if (slice.length >= 5 && /^[12]$/.test(slice[2])) {
+      const s1 = slice[0].padStart(2, '0');
+      const s2 = slice[1].padStart(2, '0');
+      const candidateProg = `5 ${s1} ${s2}`;
+      if (
+        candidateProg === currentProgKode ||
+        Boolean(OFFICIAL_PROGRAM_NAMES[candidateProg])
+      ) {
+        return {
+          parts: ['5', s1, s2, slice[2], slice[3].padStart(2, '0'), slice[4].padStart(2, '0')],
+          kind: 'subkegiatan',
+        };
+      }
+    }
+    // Pola B: [prog2, 1|2, kegNum, subNum] (kehilangan '5' dan 'prog1' pada program aktif)
+    if (
+      activeProgParts.length === 3 &&
+      slice.length >= 4 &&
+      /^[12]$/.test(slice[1]) &&
+      slice[0].padStart(2, '0') === activeProgParts[2]
+    ) {
+      return {
+        parts: [
+          '5',
+          activeProgParts[1],
+          activeProgParts[2],
+          slice[1],
+          slice[2].padStart(2, '0'),
+          slice[3].padStart(2, '0'),
+        ],
+        kind: 'subkegiatan',
+      };
+    }
+    return null;
+  };
+
+  for (let offset = 0; offset <= Math.min(2, numStream.length - 4); offset++) {
+    const matched = tryMatchWindow(offset);
+    if (matched) return matched;
+  }
+
+  return null;
 }
 
 function parseHierarchicalLpjFormat(
@@ -940,7 +1147,7 @@ function parseHierarchicalLpjFormat(
       parts = [parts[0], parts[1].padStart(2, '0'), parts[2].padStart(2, '0')];
     }
 
-    let kind = classifyApbdCode(parts);
+    let kind = classifyApbdCode(parts, uraianText);
 
     // Fallback: jika baris tidak memiliki kode tetapi uraian cocok persis dengan nama program resmi
     if (kind === 'unknown' && uraianText) {
@@ -951,8 +1158,22 @@ function parseHierarchicalLpjFormat(
       }
     }
 
+    // Fallback: pulihkan baris subkegiatan/kegiatan yang kehilangan digit '5' atau terdahului angka No
+    if (kind === 'unknown' && currentProgKode) {
+      const recovered = recoverMissingLeadingFiveHierarchy(
+        row,
+        currentProgKode,
+        uraianText,
+      );
+      if (recovered) {
+        parts = recovered.parts;
+        kind = recovered.kind;
+      }
+    }
+
     if (kind === 'program') {
-      currentProgKode = parts.slice(0, 3).join(' ');
+      const normProg = normalizeHierarchyParts(parts.slice(0, 3));
+      currentProgKode = normProg.join(' ');
       currentProgNama =
         OFFICIAL_PROGRAM_NAMES[currentProgKode] || uraianText || currentProgNama;
       currentKegKode = '';
@@ -965,9 +1186,10 @@ function parseHierarchicalLpjFormat(
     }
 
     if (kind === 'kegiatan') {
-      currentKegKode = parts.slice(0, 5).join(' ');
+      const normKeg = normalizeHierarchyParts(parts.slice(0, 5));
+      currentKegKode = normKeg.join(' ');
       currentKegNama = uraianText || currentKegNama;
-      const parentProgKode = parts.slice(0, 3).join(' ');
+      const parentProgKode = normKeg.slice(0, 3).join(' ');
       if (/^5\s+\d{2}\s+\d{2}$/.test(parentProgKode) && currentProgKode !== parentProgKode) {
         currentProgKode = parentProgKode;
         currentProgNama =
@@ -982,11 +1204,12 @@ function parseHierarchicalLpjFormat(
     }
 
     if (kind === 'subkegiatan') {
-      currentSubKode = parts.slice(0, 6).join(' ');
+      const normSub = normalizeHierarchyParts(parts.slice(0, 6));
+      currentSubKode = normSub.join(' ');
       currentSubNama =
-        uraianText.replace(/^sub\s*kegiatan\s+/i, '').trim() || currentSubNama;
-      const parentKegKode = parts.slice(0, 5).join(' ');
-      const parentProgKode = parts.slice(0, 3).join(' ');
+        uraianText.replace(/^sub[\s.\-_]*kegiatan\s*[:\-]?\s*/i, '').trim() || currentSubNama;
+      const parentKegKode = normSub.slice(0, 5).join(' ');
+      const parentProgKode = normSub.slice(0, 3).join(' ');
       if (currentKegKode !== parentKegKode) {
         currentKegKode = parentKegKode;
         currentKegNama = currentKegNama || `Kegiatan ${currentKegKode}`;
