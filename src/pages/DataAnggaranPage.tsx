@@ -6,7 +6,7 @@ import {
   summarizeGlobals,
   summarizePrograms,
 } from '../utils/budgetAnalytics';
-import { formatPersen, formatRupiah, getPhaseLabel } from '../utils/formatters';
+import { formatRupiah, getPhaseLabel } from '../utils/formatters';
 
 interface DataAnggaranPageProps {
   snapshot: BudgetSnapshot;
@@ -114,69 +114,7 @@ export function DataAnggaranPage({ snapshot, phase }: DataAnggaranPageProps) {
         </div>
       </div>
 
-      {/* Ringkasan Pagu per Program */}
-      <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200">
-          <h2 className="text-base font-bold text-slate-900">
-            Perbandingan Pagu Anggaran per Program
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Komparasi Induk, Pergeseran II, dan Perubahan untuk 4 program resmi BAPPERIDA
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                <th className="py-3 px-4 whitespace-nowrap">Kode</th>
-                <th className="py-3 px-4">Program</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Induk</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Pergeseran II</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Perubahan</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Selisih (Perub - Induk)</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Porsi Pagu</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {programs.map((p) => {
-                const diff = p.anggaranPerubahan - p.anggaranInduk;
-                const share =
-                  globals.paguAktif > 0 ? (p.paguAktif / globals.paguAktif) * 100 : 0;
-                return (
-                  <tr key={p.kode} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-4 font-mono text-xs font-semibold text-blue-900 whitespace-nowrap">
-                      {p.kode}
-                    </td>
-                    <td className="py-3 px-4 font-semibold text-slate-900 text-xs sm:text-sm">
-                      {p.nama}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
-                      {formatRupiah(p.anggaranInduk)}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
-                      {formatRupiah(p.anggaranPergeseran2)}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-blue-900 whitespace-nowrap">
-                      {formatRupiah(p.anggaranPerubahan)}
-                    </td>
-                    <td
-                      className={`py-3 px-4 text-right font-mono tabular-nums font-semibold whitespace-nowrap ${
-                        diff >= 0 ? 'text-emerald-700' : 'text-red-700'
-                      }`}
-                    >
-                      {diff >= 0 ? '+' : ''}
-                      {formatRupiah(diff)}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
-                      {formatPersen(share, 1)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      {/* Bagian Perbandingan Pagu Anggaran per Program disembunyikan sesuai permintaan */}
 
       {/* Tabel Rincian Lengkap Rekening Anggaran */}
       <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
