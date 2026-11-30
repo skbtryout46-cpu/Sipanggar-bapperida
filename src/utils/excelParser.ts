@@ -15,7 +15,6 @@ import {
   summarizeSubkegiatan,
 } from './budgetAnalytics';
 import { getPhaseLabel } from './formatters';
-import { fetchGoogleSheetProxyApi } from '../services/apiClient';
 
 const MAX_SPREADSHEET_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_SPREADSHEET_EXT = /\.(xlsx|xls|csv)$/i;
@@ -673,28 +672,57 @@ export async function parseSpreadsheetFromUrl(rawUrl: string): Promise<{
   }
 
   try {
-    const proxyRes = await fetchGoogleSheetProxyApi(fetchUrl);
-    const binaryStr = atob(proxyRes.contentBase64);
-    const bytes = new Uint8Array(binaryStr.length);
-    for (let i = 0; i < binaryStr.length; i++) {
-      bytes[i] = binaryStr.charCodeAt(i);
+    const res = await fetch(fetchUrl);
+    if (!res.ok) {
+      return {
+        result: {
+          items: [],
+          warnings: [],
+          errors: [
+            `Gagal mengambil data spreadsheet (HTTP ${res.status}). Pastikan Google Spreadsheet sudah diatur ke "Publikasikan ke web" (CSV) atau akses "Siapa saja yang memiliki link dapat melihat".`,
+          ],
+          detectedFormat: 'tabular_sipanggar',
+          sheetName: '',
+          totalRawRows: 0,
+        },
+        sourceLabel: fetchUrl,
+        byteLength: 0,
+      };
     }
-    const workbook = XLSX.read(bytes.buffer, { type: 'array' });
+
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('text/html')) {
+      return {
+        result: {
+          items: [],
+          warnings: [],
+          errors: [
+            'Google mengembalikan halaman HTML/Login, bukan data CSV. Gunakan menu File → Bagikan → Publikasikan ke web (pilih format CSV) di Google Sheets, lalu tempel link tersebut di sini.',
+          ],
+          detectedFormat: 'tabular_sipanggar',
+          sheetName: '',
+          totalRawRows: 0,
+        },
+        sourceLabel: fetchUrl,
+        byteLength: 0,
+      };
+    }
+
+    const buffer = await res.arrayBuffer();
+    const workbook = XLSX.read(buffer, { type: 'array' });
     const parsed = parseWorkbookObject(workbook);
     return {
       result: parsed,
       sourceLabel: `Google Spreadsheet (${fetchUrl.slice(0, 60)}${fetchUrl.length > 60 ? '…' : ''})`,
-      byteLength: proxyRes.byteLength,
+      byteLength: buffer.byteLength,
     };
-  } catch (err) {
+  } catch {
     return {
       result: {
         items: [],
         warnings: [],
         errors: [
-          err instanceof Error
-            ? err.message
-            : 'Gagal mengakses tautan Google Spreadsheet melalui server. Pastikan spreadsheet dipublikasikan ke web (format CSV) atau unggah file .xlsx secara langsung.',
+          'Browser tidak dapat mengakses URL spreadsheet secara langsung (terkendala izin akses/CORS). Gunakan menu "File → Bagikan → Publikasikan ke web (format CSV)" pada Google Sheets, atau unduh sebagai .xlsx lalu unggah melalui tab Unggah File.',
         ],
         detectedFormat: 'tabular_sipanggar',
         sheetName: '',
