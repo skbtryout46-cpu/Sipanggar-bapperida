@@ -91,6 +91,21 @@ function normalizeHeader(h: unknown): string {
     .replace(/[^a-z0-9]/g, '');
 }
 
+function findOfficialProgramCodeByName(rawName: string): string {
+  const norm = rawName
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .trim();
+  if (!norm) return '';
+  for (const [kode, officialName] of Object.entries(OFFICIAL_PROGRAM_NAMES)) {
+    const normOfficial = officialName.toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+    if (norm === normOfficial || (norm.length >= 18 && normOfficial.includes(norm))) {
+      return kode;
+    }
+  }
+  return '';
+}
+
 /**
  * Mengurai kode rekening/program/kegiatan/subkegiatan menjadi segmen standar
  * Mendukung format berspasi ("5 01 01"), bertitik ("5.01.01"), maupun rapat ("50101" / "510201010024").
@@ -99,9 +114,14 @@ function parseApbdCodeParts(raw: unknown): string[] {
   const str = String(raw ?? '').trim();
   if (!str) return [];
 
-  // Buang teks non-kode bila tidak diawali angka 5
-  const normalized = str.replace(/[.\-_/]+/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!/^5(\s|\d|$)/.test(normalized)) return [];
+  const withoutPrefix = str
+    .replace(/^(program|kegiatan|sub\s*kegiatan|kode)\s*[:\-]?\s*/i, '')
+    .trim();
+  const normalized = withoutPrefix
+    .replace(/[.\-_/]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!/^[1-9](\s|\d|$)/.test(normalized)) return [];
 
   const tokens = normalized.split(' ').filter(Boolean);
   const leadingNumeric: string[] = [];
@@ -113,49 +133,62 @@ function parseApbdCodeParts(raw: unknown): string[] {
       break;
     }
   }
-  if (leadingNumeric.length >= 2 && leadingNumeric[0] === '5') {
-    return leadingNumeric;
+  if (leadingNumeric.length >= 2) {
+    // Jika diawali '5', terima baik kode Belanja (5 1...) maupun Program (5 01 01)
+    if (leadingNumeric[0] === '5') {
+      return leadingNumeric;
+    }
+    // Untuk Urusan selain 5 (1..9), terima bila pola segmen sesuai Program/Kegiatan/Subkegiatan
+    if (
+      leadingNumeric.length >= 3 &&
+      /^\d{2}$/.test(leadingNumeric[1]) &&
+      /^\d{2}$/.test(leadingNumeric[2])
+    ) {
+      return leadingNumeric;
+    }
   }
 
   // Fallback untuk kode rapat tanpa spasi (mis. dari PDF ke Excel)
   const firstToken = tokens[0] || '';
   const compact = /^\d+$/.test(firstToken) ? firstToken : normalized.replace(/\s+/g, '');
-  if (!/^\d+$/.test(compact) || !compact.startsWith('5')) return [];
+  if (!/^\d+$/.test(compact) || !/^[1-9]/.test(compact)) return [];
 
-  // Kode Belanja: segmen ke-2 adalah '1' atau '2'
-  if ((compact[1] === '1' || compact[1] === '2') && compact.length === 2) {
-    return ['5', compact[1]];
-  }
-  if ((compact[1] === '1' || compact[1] === '2') && compact.length === 4) {
-    return ['5', compact[1], compact.slice(2, 4)];
-  }
-  if ((compact[1] === '1' || compact[1] === '2') && compact.length === 6) {
-    return ['5', compact[1], compact.slice(2, 4), compact.slice(4, 6)];
-  }
-  if ((compact[1] === '1' || compact[1] === '2') && compact.length === 8) {
-    return ['5', compact[1], compact.slice(2, 4), compact.slice(4, 6), compact.slice(6, 8)];
-  }
-  if ((compact[1] === '1' || compact[1] === '2') && compact.length === 12) {
-    return [
-      '5',
-      compact[1],
-      compact.slice(2, 4),
-      compact.slice(4, 6),
-      compact.slice(6, 8),
-      compact.slice(8, 12),
-    ];
+  // Kode Belanja (harus diawali 5 dan segmen ke-2 adalah 1..4)
+  if (compact[0] === '5' && /^[1-4]$/.test(compact[1])) {
+    if (compact.length === 2) return ['5', compact[1]];
+    if (compact.length === 4) return ['5', compact[1], compact.slice(2, 4)];
+    if (compact.length === 6) return ['5', compact[1], compact.slice(2, 4), compact.slice(4, 6)];
+    if (compact.length === 8) {
+      return ['5', compact[1], compact.slice(2, 4), compact.slice(4, 6), compact.slice(6, 8)];
+    }
+    if (compact.length === 12) {
+      return [
+        '5',
+        compact[1],
+        compact.slice(2, 4),
+        compact.slice(4, 6),
+        compact.slice(6, 8),
+        compact.slice(8, 12),
+      ];
+    }
   }
 
   // Kode Program / Kegiatan / Subkegiatan: segmen ke-2 adalah 2 digit (01, 05, dll.)
   if (compact.length === 5) {
-    return ['5', compact.slice(1, 3), compact.slice(3, 5)];
+    return [compact[0], compact.slice(1, 3), compact.slice(3, 5)];
   }
   if (compact.length === 8) {
-    return ['5', compact.slice(1, 3), compact.slice(3, 5), compact.slice(5, 6), compact.slice(6, 8)];
+    return [
+      compact[0],
+      compact.slice(1, 3),
+      compact.slice(3, 5),
+      compact.slice(5, 6),
+      compact.slice(6, 8),
+    ];
   }
   if (compact.length === 10) {
     return [
-      '5',
+      compact[0],
       compact.slice(1, 3),
       compact.slice(3, 5),
       compact.slice(5, 6),
@@ -174,9 +207,10 @@ function classifyApbdCode(parts: string[]):
   | 'leaf_rekening'
   | 'subtotal_belanja'
   | 'unknown' {
-  if (parts.length === 0 || parts[0] !== '5') return 'unknown';
+  if (parts.length === 0 || !/^[1-9]$/.test(parts[0])) return 'unknown';
 
-  const isBelanjaBranch = parts[1] === '1' || parts[1] === '2';
+  const isBelanjaBranch =
+    parts[0] === '5' && /^[1-4]$/.test(parts[1] || '');
 
   if (parts.length === 6 && isBelanjaBranch) {
     return 'leaf_rekening';
@@ -184,7 +218,13 @@ function classifyApbdCode(parts: string[]):
   if (isBelanjaBranch && parts.length >= 2 && parts.length <= 5) {
     return 'subtotal_belanja';
   }
-  if (parts.length === 3 && !isBelanjaBranch) {
+  // Program standar (3 segmen) atau ter-padding .0.00 / .00
+  if (
+    !isBelanjaBranch &&
+    (parts.length === 3 ||
+      (parts.length === 4 && /^0+$/.test(parts[3])) ||
+      (parts.length === 5 && /^0+$/.test(parts[3]) && /^0+$/.test(parts[4])))
+  ) {
     return 'program';
   }
   if (parts.length === 5 && !isBelanjaBranch) {
@@ -232,7 +272,7 @@ function detectHeaderMapping(rows: unknown[][]): {
   isTabularSipanggar: boolean;
   mapping: ColumnMapping;
 } | null {
-  for (let i = 0; i < Math.min(rows.length, 25); i++) {
+  for (let i = 0; i < Math.min(rows.length, 60); i++) {
     const row1 = rows[i] || [];
     const row2 = rows[i + 1] || [];
     const maxCols = Math.max(row1.length, row2.length);
@@ -288,7 +328,8 @@ function detectHeaderMapping(rows: unknown[][]): {
     if ((colKode !== -1 || colUraian !== -1) && (hasSubCol || hasAtLeastOneBudgetCol)) {
       return {
         headerEndRowIdx: row2LooksLikeSubheader ? i + 1 : i,
-        isTabularSipanggar: hasSubCol && findCol('rekeningkode', 'koderekening') !== -1 && colUraian !== -1,
+        isTabularSipanggar:
+          hasSubCol && findCol('rekeningkode', 'koderekening') !== -1 && colUraian !== -1,
         mapping: {
           kode: colKode,
           uraian: colUraian,
@@ -304,6 +345,28 @@ function detectHeaderMapping(rows: unknown[][]): {
   return null;
 }
 
+function selectTargetSheets(sheetNames: string[]): string[] {
+  if (sheetNames.length <= 1) return sheetNames;
+
+  // Jika workbook merupakan ekspor SIPANGGAR (memiliki Rincian Rekening + Ringkasan/Monitoring),
+  // gunakan sheet rincian saja agar tidak terjadi pembacaan ganda dari sheet ringkasan.
+  const explicitRincian = sheetNames.filter((name) =>
+    /rincian.*rekening|^rincian$|^rekening$/i.test(name.trim()),
+  );
+  if (explicitRincian.length > 0) {
+    return explicitRincian;
+  }
+
+  // Abaikan sheet rekap/ringkasan/kas jika ada sheet data/program lain
+  const nonSummary = sheetNames.filter(
+    (name) =>
+      !/^(ringkasan|rekap|rekapitulasi|monitoring|rekonsiliasi|kas|cover|grafik|petunjuk|panduan)/i.test(
+        name.trim(),
+      ),
+  );
+  return nonSummary.length > 0 ? nonSummary : [sheetNames[0]];
+}
+
 function parseWorkbookObject(workbook: XLSX.WorkBook): ParsedExcelRowResult {
   if (!workbook.SheetNames.length) {
     return {
@@ -316,34 +379,84 @@ function parseWorkbookObject(workbook: XLSX.WorkBook): ParsedExcelRowResult {
     };
   }
 
-  // Pilih sheet yang paling relevan (prioritaskan Rincian Rekening atau sheet pertama yang berisi data)
-  const preferredSheet =
-    workbook.SheetNames.find((name) => /rincian|rekening|data|sipanggar/i.test(name)) ||
-    workbook.SheetNames[0];
-  const sheet = workbook.Sheets[preferredSheet];
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
+  const targetSheets = selectTargetSheets(workbook.SheetNames);
+  const allItems: RekeningItem[] = [];
+  const allWarnings: string[] = [];
+  const allErrors: string[] = [];
+  const parsedSheetNames: string[] = [];
+  let totalRawRows = 0;
+  let lastFormat: ParsedExcelRowResult['detectedFormat'] = 'tabular_sipanggar';
+  let sharedContext: LpjParseContext = {
+    currentProgKode: '',
+    currentProgNama: '',
+    currentKegKode: '',
+    currentKegNama: '',
+    currentSubKode: '',
+    currentSubNama: '',
+  };
 
-  if (rows.length < 2) {
+  for (const name of targetSheets) {
+    const sheet = workbook.Sheets[name];
+    if (!sheet) continue;
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
+    if (rows.length < 2) continue;
+
+    totalRawRows += rows.length;
+    const headerDetection = detectHeaderMapping(rows);
+    const res = headerDetection?.isTabularSipanggar
+      ? parseTabularFormat(rows, headerDetection.headerEndRowIdx, name)
+      : parseHierarchicalLpjFormat(
+          rows,
+          name,
+          headerDetection ? headerDetection : null,
+          sharedContext,
+        );
+
+    if (res.contextOut) {
+      sharedContext = res.contextOut;
+    }
+
+    if (res.items.length > 0) {
+      parsedSheetNames.push(name);
+      lastFormat = res.detectedFormat;
+      // Pastikan ID tetap unik lintas sheet
+      const sheetPrefix =
+        targetSheets.length > 1 ? `s${parsedSheetNames.length}-` : '';
+      for (const item of res.items) {
+        allItems.push(sheetPrefix ? { ...item, id: `${sheetPrefix}${item.id}` } : item);
+      }
+      for (const w of res.warnings) {
+        allWarnings.push(targetSheets.length > 1 ? `[${name}] ${w}` : w);
+      }
+    } else if (res.errors.length > 0 && targetSheets.length === 1) {
+      allErrors.push(...res.errors);
+    }
+  }
+
+  if (allItems.length === 0) {
     return {
       items: [],
-      warnings: [],
-      errors: [`Sheet "${preferredSheet}" tidak memiliki cukup baris data.`],
-      detectedFormat: 'tabular_sipanggar',
-      sheetName: preferredSheet,
-      totalRawRows: rows.length,
+      warnings: allWarnings,
+      errors:
+        allErrors.length > 0
+          ? allErrors
+          : [
+              `Sheet "${targetSheets.join(', ')}" tidak memiliki baris rincian rekening yang valid.`,
+            ],
+      detectedFormat: lastFormat,
+      sheetName: targetSheets.join(', '),
+      totalRawRows,
     };
   }
 
-  const headerDetection = detectHeaderMapping(rows);
-  if (headerDetection?.isTabularSipanggar) {
-    return parseTabularFormat(rows, headerDetection.headerEndRowIdx, preferredSheet);
-  }
-
-  return parseHierarchicalLpjFormat(
-    rows,
-    preferredSheet,
-    headerDetection ? headerDetection : null,
-  );
+  return {
+    items: allItems,
+    warnings: allWarnings,
+    errors: [],
+    detectedFormat: lastFormat,
+    sheetName: parsedSheetNames.join(', '),
+    totalRawRows,
+  };
 }
 
 export async function parseExcelWorkbook(file: File): Promise<ParsedExcelRowResult> {
@@ -462,11 +575,24 @@ export async function parseSpreadsheetFromUrl(rawUrl: string): Promise<{
   }
 }
 
+interface LpjParseContext {
+  currentProgKode: string;
+  currentProgNama: string;
+  currentKegKode: string;
+  currentKegNama: string;
+  currentSubKode: string;
+  currentSubNama: string;
+}
+
+interface InternalParseResult extends ParsedExcelRowResult {
+  contextOut?: LpjParseContext;
+}
+
 function parseTabularFormat(
   rows: unknown[][],
   headerRowIdx: number,
   sheetName: string,
-): ParsedExcelRowResult {
+): InternalParseResult {
   const headers = rows[headerRowIdx].map(normalizeHeader);
   const findCol = (...candidates: string[]) => findHeaderCol(headers, ...candidates);
 
@@ -495,6 +621,13 @@ function parseTabularFormat(
   const items: RekeningItem[] = [];
   let skippedSubtotals = 0;
 
+  let lastProgKode = '';
+  let lastProgNama = '';
+  let lastKegKode = '';
+  let lastKegNama = '';
+  let lastSubKode = '';
+  let lastSubNama = '';
+
   if (colRekKode === -1 || colUraian === -1) {
     errors.push('Kolom wajib "Rekening Kode" dan "Uraian" tidak ditemukan pada baris header.');
     return {
@@ -514,6 +647,84 @@ function parseTabularFormat(
     const rawRek = String(row[colRekKode] ?? '').trim();
     const uraian = String(row[colUraian] ?? '').trim();
     if (!rawRek && !uraian) continue;
+
+    // Ekstrak konteks Program/Kegiatan/Subkegiatan lebih dulu (termasuk jika baris ini merupakan sel merged/subtotal)
+    const rawProgKode = colProgKode !== -1 ? String(row[colProgKode] ?? '').trim() : '';
+    const progParts = parseApbdCodeParts(rawProgKode);
+    const rawProgNama = colProgNama !== -1 ? String(row[colProgNama] ?? '').trim() : '';
+
+    const rawKegKode = colKegKode !== -1 ? String(row[colKegKode] ?? '').trim() : '';
+    const kegParts = parseApbdCodeParts(rawKegKode);
+    const rawKegNama = colKegNama !== -1 ? String(row[colKegNama] ?? '').trim() : '';
+
+    const rawSubKode = colSubKode !== -1 ? String(row[colSubKode] ?? '').trim() : '';
+    const subParts = parseApbdCodeParts(rawSubKode);
+    const rawSubNama = colSubNama !== -1 ? String(row[colSubNama] ?? '').trim() : '';
+
+    const progKodeFromCol =
+      progParts.length >= 3 && !(progParts[0] === '5' && /^[1-4]$/.test(progParts[1]))
+        ? progParts.slice(0, 3).join(' ')
+        : rawProgKode;
+    const progKodeFromSub =
+      subParts.length >= 3 && !(subParts[0] === '5' && /^[1-4]$/.test(subParts[1]))
+        ? subParts.slice(0, 3).join(' ')
+        : '';
+    const progKodeFromKeg =
+      kegParts.length >= 3 && !(kegParts[0] === '5' && /^[1-4]$/.test(kegParts[1]))
+        ? kegParts.slice(0, 3).join(' ')
+        : '';
+    const progKodeFromName = rawProgNama ? findOfficialProgramCodeByName(rawProgNama) : '';
+
+    const resolvedProgKode =
+      progKodeFromCol ||
+      progKodeFromSub ||
+      progKodeFromKeg ||
+      progKodeFromName ||
+      (rawProgNama
+        ? `PROG-${rawProgNama.toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 24)}`
+        : lastProgKode);
+
+    if (resolvedProgKode && resolvedProgKode !== lastProgKode) {
+      lastProgKode = resolvedProgKode;
+      lastProgNama = OFFICIAL_PROGRAM_NAMES[resolvedProgKode] || rawProgNama || '';
+      lastKegKode = '';
+      lastKegNama = '';
+      lastSubKode = '';
+      lastSubNama = '';
+    } else if (rawProgNama && !lastProgNama) {
+      lastProgNama = rawProgNama;
+    }
+
+    const resolvedKegKode =
+      (kegParts.length >= 5
+        ? kegParts.slice(0, 5).join(' ')
+        : subParts.length >= 5
+          ? subParts.slice(0, 5).join(' ')
+          : rawKegKode) ||
+      lastKegKode ||
+      (resolvedProgKode ? `${resolvedProgKode} 2 01` : '');
+
+    if (resolvedKegKode && resolvedKegKode !== lastKegKode) {
+      lastKegKode = resolvedKegKode;
+      lastKegNama = rawKegNama || lastKegNama;
+      lastSubKode = '';
+      lastSubNama = '';
+    } else if (rawKegNama) {
+      lastKegNama = rawKegNama;
+    }
+
+    const resolvedSubKode =
+      (subParts.length === 6 ? subParts.join(' ') : rawSubKode) ||
+      lastSubKode ||
+      (resolvedKegKode ? `${resolvedKegKode} 01` : '');
+
+    if (resolvedSubKode && resolvedSubKode !== lastSubKode) {
+      lastSubKode = resolvedSubKode;
+      lastSubNama = rawSubNama || lastSubNama;
+    } else if (rawSubNama) {
+      lastSubNama = rawSubNama;
+    }
+
     if (isSummaryOrTotalRow(uraian) || isSummaryOrTotalRow(rawRek)) {
       skippedSubtotals += 1;
       continue;
@@ -527,41 +738,15 @@ function parseTabularFormat(
     }
     const rekKode = rekParts.length === 6 ? rekParts.join(' ') : rawRek;
 
-    const rawProgKode = colProgKode !== -1 ? String(row[colProgKode] ?? '').trim() : '';
-    const progParts = parseApbdCodeParts(rawProgKode);
-    const programKode = progParts.length === 3 ? progParts.join(' ') : rawProgKode;
-    const rawKegKode = colKegKode !== -1 ? String(row[colKegKode] ?? '').trim() : '';
-    const kegParts = parseApbdCodeParts(rawKegKode);
-    const kegiatanKode =
-      (kegParts.length >= 5 ? kegParts.slice(0, 5).join(' ') : rawKegKode) ||
-      `${programKode} 2 01`;
-    const rawSubKode = colSubKode !== -1 ? String(row[colSubKode] ?? '').trim() : '';
-    const subParts = parseApbdCodeParts(rawSubKode);
-    const subKegiatanKode =
-      (subParts.length === 6 ? subParts.join(' ') : rawSubKode) || `${kegiatanKode} 01`;
-
-    const inferredProgKode =
-      programKode ||
-      (subParts.length >= 3 && subParts[1] !== '1' && subParts[1] !== '2'
-        ? subParts.slice(0, 3).join(' ')
-        : kegParts.length >= 3 && kegParts[1] !== '1' && kegParts[1] !== '2'
-          ? kegParts.slice(0, 3).join(' ')
-          : '');
-
-    const programNamaRaw = colProgNama !== -1 ? String(row[colProgNama] ?? '').trim() : '';
+    const programKode = resolvedProgKode;
     const programNama =
-      OFFICIAL_PROGRAM_NAMES[inferredProgKode] || programNamaRaw || 'PROGRAM LAINNYA';
+      OFFICIAL_PROGRAM_NAMES[programKode] || rawProgNama || lastProgNama || 'PROGRAM LAINNYA';
 
-    if (inferredProgKode && !OFFICIAL_PROGRAM_NAMES[inferredProgKode]) {
-      warnings.push(
-        `Baris ${i + 1}: Kode program "${inferredProgKode}" tidak termasuk 4 program standar BAPPERIDA.`,
-      );
-    }
+    const kegiatanKode = resolvedKegKode;
+    const kegiatanNama = rawKegNama || lastKegNama || 'Kegiatan Umum';
+    const subKegiatanKode = resolvedSubKode;
+    const subKegiatanNama = rawSubNama || lastSubNama || 'Subkegiatan Umum';
 
-    const kegiatanNama =
-      colKegNama !== -1 ? String(row[colKegNama] ?? '').trim() : 'Kegiatan Umum';
-    const subKegiatanNama =
-      colSubNama !== -1 ? String(row[colSubNama] ?? '').trim() : 'Subkegiatan Umum';
     const sumberDana = normalizeSumberDana(colSumber !== -1 ? row[colSumber] : '');
     const anggaranInduk = colInduk !== -1 ? parseIndoNumber(row[colInduk]) : 0;
     const anggaranPergeseran2 =
@@ -579,7 +764,7 @@ function parseTabularFormat(
     const kat = inferKategori(rekKode);
     items.push({
       id: `imp-${i}-${subKegiatanKode.replace(/\s+/g, '')}-${rekKode.replace(/\s+/g, '')}`,
-      programKode: inferredProgKode,
+      programKode,
       programNama,
       kegiatanKode,
       kegiatanNama,
@@ -630,31 +815,38 @@ function extractRowCodeParts(row: unknown[], preferredKodeCol: number): {
     }
   }
 
-  // Cek kolom 0 atau 1 secara langsung
-  for (let col = 0; col <= Math.min(2, row.length - 1); col++) {
+  // Cek kolom awal secara langsung (hingga kolom indeks 5 jika ada kolom No/kosong)
+  for (let col = 0; col <= Math.min(5, row.length - 1); col++) {
     const direct = parseApbdCodeParts(row[col]);
     if (direct.length >= 2) {
       return { parts: direct, codeColEndIdx: col };
     }
   }
 
-  // Fallback jika kode terpecah menjadi beberapa kolom angka di awal baris (mis. 5 | 01 | 01 | 2 | 01)
-  const leadingTokens: string[] = [];
-  let lastIdx = -1;
-  for (let col = 0; col < Math.min(8, row.length); col++) {
-    const s = String(row[col] ?? '').trim();
-    if (!s) continue;
-    if (leadingTokens.length === 0 && s !== '5') break;
-    if (/^\d{1,4}$/.test(s)) {
-      leadingTokens.push(s);
-      lastIdx = col;
-      if (leadingTokens.length === 6) break;
-    } else {
-      break;
+  // Fallback jika kode terpecah menjadi beberapa kolom angka (mis. 5 | 01 | 01 | 2 | 01)
+  for (let startCol = 0; startCol < Math.min(4, row.length); startCol++) {
+    const first = String(row[startCol] ?? '').trim();
+    if (!/^[1-9]$/.test(first)) continue;
+
+    const leadingTokens: string[] = [first];
+    let lastIdx = startCol;
+    for (let col = startCol + 1; col < Math.min(startCol + 7, row.length); col++) {
+      const s = String(row[col] ?? '').trim();
+      if (!s) continue;
+      if (/^\d{1,4}$/.test(s)) {
+        leadingTokens.push(s);
+        lastIdx = col;
+        if (leadingTokens.length === 6) break;
+      } else {
+        break;
+      }
     }
-  }
-  if (leadingTokens.length >= 2 && leadingTokens[0] === '5') {
-    return { parts: leadingTokens, codeColEndIdx: lastIdx };
+    if (
+      leadingTokens.length >= 2 &&
+      (leadingTokens[0] === '5' || leadingTokens.length >= 3)
+    ) {
+      return { parts: leadingTokens, codeColEndIdx: lastIdx };
+    }
   }
 
   return { parts: [], codeColEndIdx: -1 };
@@ -664,17 +856,18 @@ function parseHierarchicalLpjFormat(
   rows: unknown[][],
   sheetName: string,
   headerDetection: { headerEndRowIdx: number; mapping: ColumnMapping } | null,
-): ParsedExcelRowResult {
+  initialContext?: LpjParseContext,
+): InternalParseResult {
   const items: RekeningItem[] = [];
   const warnings: string[] = [];
   const errors: string[] = [];
 
-  let currentProgKode = '';
-  let currentProgNama = '';
-  let currentKegKode = '';
-  let currentKegNama = '';
-  let currentSubKode = '';
-  let currentSubNama = '';
+  let currentProgKode = initialContext?.currentProgKode ?? '';
+  let currentProgNama = initialContext?.currentProgNama ?? '';
+  let currentKegKode = initialContext?.currentKegKode ?? '';
+  let currentKegNama = initialContext?.currentKegNama ?? '';
+  let currentSubKode = initialContext?.currentSubKode ?? '';
+  let currentSubNama = initialContext?.currentSubNama ?? '';
   let lastLeafItem: RekeningItem | null = null;
   let skippedHierarchySubtotals = 0;
 
@@ -692,8 +885,7 @@ function parseHierarchicalLpjFormat(
       continue;
     }
 
-    const { parts, codeColEndIdx } = extractRowCodeParts(row, mapping?.kode ?? -1);
-    const kind = classifyApbdCode(parts);
+    const { parts: rawParts, codeColEndIdx } = extractRowCodeParts(row, mapping?.kode ?? -1);
 
     const uraianText = (() => {
       if (mapping && mapping.uraian !== -1) {
@@ -718,8 +910,29 @@ function parseHierarchicalLpjFormat(
       return '';
     })();
 
+    // Pulihkan nol di depan yang hilang akibat format angka Excel pada baris PROGRAM (mis. 5 | 1 | 1 -> 5 01 01)
+    let parts = rawParts;
+    if (
+      parts.length === 3 &&
+      /^program\b/i.test(uraianText) &&
+      (parts[1].length === 1 || parts[2].length === 1)
+    ) {
+      parts = [parts[0], parts[1].padStart(2, '0'), parts[2].padStart(2, '0')];
+    }
+
+    let kind = classifyApbdCode(parts);
+
+    // Fallback: jika baris tidak memiliki kode tetapi uraian cocok persis dengan nama program resmi
+    if (kind === 'unknown' && uraianText) {
+      const matchedProgKode = findOfficialProgramCodeByName(uraianText);
+      if (matchedProgKode) {
+        parts = matchedProgKode.split(' ');
+        kind = 'program';
+      }
+    }
+
     if (kind === 'program') {
-      currentProgKode = parts.join(' ');
+      currentProgKode = parts.slice(0, 3).join(' ');
       currentProgNama =
         OFFICIAL_PROGRAM_NAMES[currentProgKode] || uraianText || currentProgNama;
       currentKegKode = '';
@@ -732,11 +945,14 @@ function parseHierarchicalLpjFormat(
     }
 
     if (kind === 'kegiatan') {
-      currentKegKode = parts.join(' ');
+      currentKegKode = parts.slice(0, 5).join(' ');
       currentKegNama = uraianText || currentKegNama;
-      if (!currentProgKode) {
-        currentProgKode = parts.slice(0, 3).join(' ');
-        currentProgNama = OFFICIAL_PROGRAM_NAMES[currentProgKode] || currentProgNama;
+      const parentProgKode = parts.slice(0, 3).join(' ');
+      if (currentProgKode !== parentProgKode) {
+        currentProgKode = parentProgKode;
+        currentProgNama =
+          OFFICIAL_PROGRAM_NAMES[currentProgKode] ||
+          `Program ${currentProgKode}`;
       }
       currentSubKode = '';
       currentSubNama = '';
@@ -746,15 +962,20 @@ function parseHierarchicalLpjFormat(
     }
 
     if (kind === 'subkegiatan') {
-      currentSubKode = parts.join(' ');
+      currentSubKode = parts.slice(0, 6).join(' ');
       currentSubNama =
         uraianText.replace(/^sub\s*kegiatan\s+/i, '').trim() || currentSubNama;
-      if (!currentKegKode) {
-        currentKegKode = parts.slice(0, 5).join(' ');
+      const parentKegKode = parts.slice(0, 5).join(' ');
+      const parentProgKode = parts.slice(0, 3).join(' ');
+      if (currentKegKode !== parentKegKode) {
+        currentKegKode = parentKegKode;
+        currentKegNama = currentKegNama || `Kegiatan ${currentKegKode}`;
       }
-      if (!currentProgKode) {
-        currentProgKode = parts.slice(0, 3).join(' ');
-        currentProgNama = OFFICIAL_PROGRAM_NAMES[currentProgKode] || currentProgNama;
+      if (currentProgKode !== parentProgKode) {
+        currentProgKode = parentProgKode;
+        currentProgNama =
+          OFFICIAL_PROGRAM_NAMES[currentProgKode] ||
+          `Program ${currentProgKode}`;
       }
       lastLeafItem = null;
       skippedHierarchySubtotals += 1;
@@ -885,6 +1106,14 @@ function parseHierarchicalLpjFormat(
     detectedFormat: 'lpj_hierarki',
     sheetName,
     totalRawRows: rows.length,
+    contextOut: {
+      currentProgKode,
+      currentProgNama,
+      currentKegKode,
+      currentKegNama,
+      currentSubKode,
+      currentSubNama,
+    },
   };
 }
 

@@ -21,6 +21,7 @@ import {
 import {
   computeSnapshotDiff,
   summarizeGlobals,
+  summarizePrograms,
 } from '../utils/budgetAnalytics';
 import {
   downloadExcelTemplate,
@@ -244,6 +245,9 @@ export function ImportExcelPage({
   const parsedTotals = parseResult
     ? summarizeGlobals(parseResult.items, phase)
     : null;
+  const parsedPrograms = parseResult
+    ? summarizePrograms(parseResult.items, phase)
+    : [];
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -580,6 +584,35 @@ export function ImportExcelPage({
               </div>
             </div>
           </div>
+
+          {parsedPrograms.length > 0 && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+              <div className="text-xs font-bold text-slate-800">
+                Program Terdeteksi ({parsedPrograms.length} Program):
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {parsedPrograms.map((prog) => (
+                  <div
+                    key={prog.kode}
+                    className="flex items-start justify-between gap-2 bg-white border border-slate-200 rounded-md px-3 py-2 text-xs min-w-0"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-mono font-bold text-blue-900">
+                        {prog.kode || '(Tanpa Kode)'}
+                      </div>
+                      <div className="font-semibold text-slate-800 truncate" title={prog.nama}>
+                        {prog.nama}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0 font-mono tabular-nums">
+                      <div className="font-bold text-slate-900">{formatRupiah(prog.paguAktif)}</div>
+                      <div className="text-[11px] text-slate-500">{prog.jumlahRekening} rekening</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {parseResult.warnings.length > 0 && (
             <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
