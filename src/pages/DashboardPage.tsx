@@ -66,6 +66,8 @@ interface DashboardPageProps {
   onOpenWarnings: () => void;
   onInspectKegiatan: (kegiatanKode: string) => void;
   onNavigate: (page: NavPageId) => void;
+  isSyncing?: boolean;
+  onSyncNow?: () => void;
 }
 
 const PROGRAM_COLORS = ['#1971f5', '#16a34a', '#f59e0b', '#8b5cf6'];
@@ -94,6 +96,8 @@ export function DashboardPage({
   onOpenWarnings,
   onInspectKegiatan,
   onNavigate,
+  isSyncing = false,
+  onSyncNow,
 }: DashboardPageProps) {
   const [subSearch, setSubSearch] = useState('');
   const [subStatusFilter, setSubStatusFilter] = useState<'ALL' | 'belum' | 'rendah' | 'baik'>('ALL');
@@ -1002,7 +1006,12 @@ export function DashboardPage({
       </section>
 
       {/* Informasi Transparan Mode Penyimpanan */}
-      <StorageNoticeBanner settings={settings} onNavigate={onNavigate} />
+      <StorageNoticeBanner
+        settings={settings}
+        isSyncing={isSyncing}
+        onSyncNow={onSyncNow}
+        onNavigate={onNavigate}
+      />
 
       <SubkegiatanDetailModal
         subkegiatan={selectedSub}

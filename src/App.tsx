@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppSettings,
   BudgetPhase,
@@ -14,11 +14,11 @@ import {
   UserAccount,
 } from './types/budget';
 import {
-  loadActiveUser,
   loadWorkspaceState,
+  pullLatestFromRemote,
   resetWorkspaceToBaseline,
-  saveActiveUser,
   saveWorkspaceState,
+  syncSnapshotToRemote,
 } from './services/storageService';
 import { INITIAL_IMPORT_HISTORY, INITIAL_SNAPSHOT } from './data/initialSnapshot';
 import { Sidebar } from './components/layout/Sidebar';
@@ -38,7 +38,7 @@ import { RiwayatPembaruanPage } from './pages/RiwayatPembaruanPage';
 import { PengaturanPage } from './pages/PengaturanPage';
 
 export default function App() {
-  const [user, setUser] = useState<UserAccount | null>(() => loadActiveUser());
+  const [user, setUser] = useState<UserAccount | null>(null);
   const [workspace, setWorkspace] = useState(() => loadWorkspaceState());
   const [activePage, setActivePage] = useState<NavPageId>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -53,6 +53,11 @@ export default function App() {
   const [monitoringKegiatanFilter, setMonitoringKegiatanFilter] = useState<string | null>(
     null,
   );
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<{ ok: boolean; text: string } | null>(
+    null,
+  );
+  const initialSyncDoneRef = useRef(false);
 
   const handleToggleSidebar = () => {
     setSidebarCollapsed((prev) => {
@@ -90,19 +95,116 @@ export default function App() {
     [activeSnapshot.items, phase, workspace.settings],
   );
 
+  const syncEnabled =
+    workspace.settings.storageMode !== 'browser_local' &&
+    Boolean(workspace.settings.remoteEndpointUrl.trim());
+
   useEffect(() => {
     saveWorkspaceState(workspace);
   }, [workspace]);
 
+  const handlePullSync = useCallback(
+    async (
+      overrideSettings?: AppSettings,
+      options?: { silent?: boolean },
+    ): Promise<{ ok: boolean; message: string }> => {
+      const effectiveSettings = overrideSettings || workspace.settings;
+      if (
+        effectiveSettings.storageMode === 'browser_local' ||
+        !effectiveSettings.remoteEndpointUrl.trim()
+      ) {
+        return {
+          ok: false,
+          message: 'Sumber sinkronisasi lintas perangkat belum dikonfigurasi.',
+        };
+      }
+
+      setIsSyncing(true);
+      try {
+        const res = await pullLatestFromRemote(
+          effectiveSettings,
+          activeSnapshot,
+          phase,
+          'Sinkronisasi Google Spreadsheet',
+        );
+
+        if (res.status === 'updated' && res.snapshot) {
+          const syncedSnapshot = res.snapshot;
+          setSelectedYear(syncedSnapshot.tahunAnggaran);
+          setWorkspace((prev) => {
+            const dedupedSnapshots = prev.snapshots.filter(
+              (s) => s.id !== syncedSnapshot.id,
+            );
+            const nextHistory = res.importHistory
+              ? res.importHistory
+              : res.historyEntry
+                ? [res.historyEntry, ...prev.importHistory]
+                : prev.importHistory;
+
+            return {
+              ...prev,
+              snapshots: [syncedSnapshot, ...dedupedSnapshots].slice(0, 12),
+              activeSnapshotId: syncedSnapshot.id,
+              importHistory: nextHistory.slice(0, 30),
+              settings: {
+                ...prev.settings,
+                ...effectiveSettings,
+                lastSyncedAt: res.syncedAt || new Date().toISOString(),
+              },
+            };
+          });
+          setSyncNotice({ ok: true, text: res.message });
+          setTimeout(() => setSyncNotice(null), 5000);
+          return { ok: true, message: res.message };
+        }
+
+        if (res.status === 'up_to_date') {
+          setWorkspace((prev) => ({
+            ...prev,
+            settings: {
+              ...prev.settings,
+              ...effectiveSettings,
+              lastSyncedAt: res.syncedAt || new Date().toISOString(),
+            },
+          }));
+          if (!options?.silent) {
+            setSyncNotice({ ok: true, text: res.message });
+            setTimeout(() => setSyncNotice(null), 4000);
+          }
+          return { ok: true, message: res.message };
+        }
+
+        if (!options?.silent) {
+          setSyncNotice({ ok: false, text: res.message });
+          setTimeout(() => setSyncNotice(null), 6000);
+        }
+        return { ok: false, message: res.message };
+      } finally {
+        setIsSyncing(false);
+      }
+    },
+    [workspace.settings, activeSnapshot, phase],
+  );
+
+  // Tarik pembaruan otomatis saat aplikasi pertama kali dibuka jika sinkronisasi aktif
+  useEffect(() => {
+    if (initialSyncDoneRef.current) return;
+    if (syncEnabled) {
+      initialSyncDoneRef.current = true;
+      void handlePullSync(undefined, { silent: true });
+    }
+  }, [syncEnabled, handlePullSync]);
+
   const handleLogin = (loggedUser: UserAccount) => {
     setUser(loggedUser);
-    saveActiveUser(loggedUser);
     setActivePage('dashboard');
+    if (syncEnabled) {
+      void handlePullSync(undefined, { silent: true });
+    }
   };
 
   const handleLogout = () => {
     setUser(null);
-    saveActiveUser(null);
   };
 
   const handleSelectYear = (year: number) => {
@@ -120,17 +222,39 @@ export default function App() {
     setWorkspace((prev) => ({ ...prev, activeSnapshotId: found.id }));
   };
 
-  const handleCommitImport = (
+  const handleCommitImport = async (
     newSnapshot: BudgetSnapshot,
     historyEntry: ImportHistoryEntry,
   ) => {
+    const nextSnapshots = [newSnapshot, ...workspace.snapshots].slice(0, 12);
+    const nextHistory = [historyEntry, ...workspace.importHistory].slice(0, 30);
+
     setSelectedYear(newSnapshot.tahunAnggaran);
     setWorkspace((prev) => ({
       ...prev,
-      snapshots: [newSnapshot, ...prev.snapshots],
+      snapshots: nextSnapshots,
       activeSnapshotId: newSnapshot.id,
-      importHistory: [historyEntry, ...prev.importHistory],
+      importHistory: nextHistory,
     }));
+
+    if (
+      (workspace.settings.storageMode === 'apps_script' ||
+        workspace.settings.storageMode === 'rest_api') &&
+      workspace.settings.remoteEndpointUrl.trim()
+    ) {
+      const res = await syncSnapshotToRemote(
+        newSnapshot,
+        workspace.settings,
+        nextHistory,
+      );
+      if (res.ok) {
+        const nowIso = new Date().toISOString();
+        setWorkspace((prev) => ({
+          ...prev,
+          settings: { ...prev.settings, lastSyncedAt: nowIso },
+        }));
+      }
+    }
   };
 
   const handleDeleteSnapshot = (snapshotId: string) => {
@@ -165,18 +289,30 @@ export default function App() {
     quarterlyData: QuarterlySnapshotEntry[],
     historisLengkap: boolean,
   ) => {
+    const updatedSnapshot: BudgetSnapshot = {
+      ...activeSnapshot,
+      quarterlyData,
+      quarterlyHistorisLengkap: historisLengkap,
+    };
+
     setWorkspace((prev) => ({
       ...prev,
       snapshots: prev.snapshots.map((snap) =>
-        snap.id === activeSnapshot.id
-          ? {
-              ...snap,
-              quarterlyData,
-              quarterlyHistorisLengkap: historisLengkap,
-            }
-          : snap,
+        snap.id === activeSnapshot.id ? updatedSnapshot : snap,
       ),
     }));
+
+    if (
+      (workspace.settings.storageMode === 'apps_script' ||
+        workspace.settings.storageMode === 'rest_api') &&
+      workspace.settings.remoteEndpointUrl.trim()
+    ) {
+      void syncSnapshotToRemote(
+        updatedSnapshot,
+        workspace.settings,
+        workspace.importHistory,
+      );
+    }
   };
 
   const handleSaveSettings = (updated: AppSettings) => {
@@ -231,9 +367,34 @@ export default function App() {
           kegiatanWarningCount={warningSummary.totalPeringatan}
           targetPersen={warningSummary.targetPersen}
           onOpenWarnings={() => setWarningModalOpen(true)}
+          syncEnabled={syncEnabled}
+          isSyncing={isSyncing}
+          lastSyncedAt={workspace.settings.lastSyncedAt}
+          onSyncNow={() => {
+            void handlePullSync();
+          }}
         />
 
         <main className="flex-1 p-3 sm:p-4 lg:p-5 2xl:p-6 max-w-[1600px] w-full mx-auto min-w-0">
+          {syncNotice && (
+            <div
+              className={`mb-4 flex items-center justify-between gap-3 px-4 py-2.5 rounded-lg border text-xs font-medium ${
+                syncNotice.ok
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : 'bg-red-50 border-red-200 text-red-800'
+              }`}
+            >
+              <span>{syncNotice.text}</span>
+              <button
+                type="button"
+                onClick={() => setSyncNotice(null)}
+                className="text-xs font-bold opacity-70 hover:opacity-100"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
+
           {activePage === 'dashboard' && (
             <DashboardPage
               snapshot={activeSnapshot}
@@ -245,6 +406,10 @@ export default function App() {
               onOpenWarnings={() => setWarningModalOpen(true)}
               onInspectKegiatan={handleInspectKegiatan}
               onNavigate={setActivePage}
+              isSyncing={isSyncing}
+              onSyncNow={() => {
+                void handlePullSync();
+              }}
             />
           )}
 
@@ -289,6 +454,11 @@ export default function App() {
                 activeSnapshot.id !== INITIAL_SNAPSHOT.id ||
                 workspace.snapshots.length > 1
               }
+              isSyncing={isSyncing}
+              onSyncNow={() => {
+                void handlePullSync();
+              }}
+              onSaveSettings={handleSaveSettings}
               onCommitImport={handleCommitImport}
               onDeleteSnapshot={handleDeleteSnapshot}
             />
@@ -318,8 +488,11 @@ export default function App() {
             <PengaturanPage
               settings={workspace.settings}
               snapshot={activeSnapshot}
+              importHistory={workspace.importHistory}
               user={user}
+              isSyncing={isSyncing}
               onSaveSettings={handleSaveSettings}
+              onPullSync={handlePullSync}
               onResetBaseline={handleResetBaseline}
             />
           )}

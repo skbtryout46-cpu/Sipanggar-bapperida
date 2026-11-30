@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   FileSpreadsheet,
   Link2,
   Lock,
+  Share2,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -25,9 +28,11 @@ import {
 } from '../utils/budgetAnalytics';
 import {
   downloadExcelTemplate,
+  normalizeGoogleSheetsCsvUrl,
   parseExcelWorkbook,
   parseSpreadsheetFromUrl,
 } from '../utils/excelParser';
+import { buildShareableSyncUrl } from '../services/storageService';
 import { formatRupiah, formatUkuranFile } from '../utils/formatters';
 import { StorageNoticeBanner } from '../components/ui/StorageNoticeBanner';
 
@@ -37,6 +42,9 @@ interface ImportExcelPageProps {
   settings: AppSettings;
   user: UserAccount;
   canDeleteCurrentSnapshot?: boolean;
+  isSyncing?: boolean;
+  onSyncNow?: () => void;
+  onSaveSettings?: (updated: AppSettings) => void;
   onCommitImport: (
     newSnapshot: BudgetSnapshot,
     historyEntry: ImportHistoryEntry,
@@ -50,12 +58,19 @@ export function ImportExcelPage({
   settings,
   user,
   canDeleteCurrentSnapshot = false,
+  isSyncing = false,
+  onSyncNow,
+  onSaveSettings,
   onCommitImport,
   onDeleteSnapshot,
 }: ImportExcelPageProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [importMode, setImportMode] = useState<'file' | 'gsheet'>('file');
-  const [sheetUrl, setSheetUrl] = useState<string>('');
+  const [sheetUrl, setSheetUrl] = useState<string>(
+    settings.storageMode === 'google_sheet_csv' ? settings.remoteEndpointUrl : '',
+  );
+  const [enableLiveSheetSync, setEnableLiveSheetSync] = useState<boolean>(true);
+  const [copiedSyncLink, setCopiedSyncLink] = useState<boolean>(false);
   const [sourceMeta, setSourceMeta] = useState<{ name: string; bytes: number } | null>(null);
   const [tahunAnggaran, setTahunAnggaran] = useState<number>(
     currentSnapshot.tahunAnggaran,
@@ -107,7 +122,9 @@ export function ImportExcelPage({
     setSuccessNotice('');
     setIsParsing(true);
     try {
-      const { result, sourceLabel, byteLength } = await parseSpreadsheetFromUrl(sheetUrl);
+      const { result, sourceLabel, byteLength } = await parseSpreadsheetFromUrl(sheetUrl, {
+        cacheBust: true,
+      });
       setSourceMeta({ name: sourceLabel, bytes: byteLength });
       setParseResult(result);
       if (result.items.length > 0 && result.errors.length === 0) {
@@ -210,6 +227,15 @@ export function ImportExcelPage({
 
     try {
       await onCommitImport(newSnapshot, historyEntry);
+      if (importMode === 'gsheet' && enableLiveSheetSync && sheetUrl.trim() && onSaveSettings) {
+        const normalizedSheetUrl = normalizeGoogleSheetsCsvUrl(sheetUrl);
+        onSaveSettings({
+          ...settings,
+          storageMode: 'google_sheet_csv',
+          remoteEndpointUrl: normalizedSheetUrl,
+          lastSyncedAt: nowIso,
+        });
+      }
       setSuccessNotice(
         `Data kertas kerja "${sourceMeta.name}" (${parseResult.items.length} baris rekening) berhasil diterapkan sebagai snapshot aktif.`,
       );
@@ -261,9 +287,26 @@ export function ImportExcelPage({
     ? summarizePrograms(parseResult.items, phase)
     : [];
 
+  const shareableSyncUrl = buildShareableSyncUrl(settings);
+
+  const handleCopySyncLink = async () => {
+    if (!shareableSyncUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareableSyncUrl);
+      setCopiedSyncLink(true);
+      setTimeout(() => setCopiedSyncLink(false), 2500);
+    } catch {
+      // Abaikan error clipboard
+    }
+  };
+
   return (
     <div className="space-y-5 sm:space-y-6">
-      <StorageNoticeBanner settings={settings} />
+      <StorageNoticeBanner
+        settings={settings}
+        isSyncing={isSyncing}
+        onSyncNow={onSyncNow}
+      />
 
       {/* Info Kertas Kerja Aktif & Tombol Hapus jika Salah Input */}
       <section className="bg-white rounded-xl border border-slate-200 px-4 py-3.5 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -345,9 +388,32 @@ export function ImportExcelPage({
       )}
 
       {successNotice && (
-        <div className="flex items-start gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm">
-          <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
-          <div className="font-medium">{successNotice}</div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+            <div className="font-medium">{successNotice}</div>
+          </div>
+          {shareableSyncUrl && (
+            <button
+              type="button"
+              onClick={() => {
+                void handleCopySyncLink();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800 whitespace-nowrap shrink-0 self-start sm:self-auto"
+            >
+              {copiedSyncLink ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Link Pimpinan Tersalin!</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Salin Link Sinkronisasi Pimpinan</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       )}
 
@@ -498,6 +564,18 @@ export function ImportExcelPage({
                   </button>
                 </div>
 
+                <label className="flex items-start gap-2.5 p-3 rounded-lg bg-blue-50/70 border border-blue-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={enableLiveSheetSync}
+                    onChange={(e) => setEnableLiveSheetSync(e.target.checked)}
+                    className="mt-0.5 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                  />
+                  <span className="text-[11px] text-blue-950 leading-relaxed">
+                    <strong>Aktifkan Sinkronisasi Lintas Perangkat:</strong> Simpan tautan ini sebagai sumber data utama sehingga setiap kali Anda mengubah angka di Google Sheets, perangkat Pimpinan otomatis ikut terbarui saat dibuka.
+                  </span>
+                </label>
+
                 <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
                   <div className="font-semibold text-slate-800">
                     Cara menyiapkan Google Spreadsheet:
@@ -506,6 +584,33 @@ export function ImportExcelPage({
                   <div>2. Di Google Sheets, buka <strong>File → Bagikan → Publikasikan ke web</strong>, pilih sheet data dan format <strong>CSV (.csv)</strong>.</div>
                   <div>3. Salin tautan yang muncul dan tempel di kolom atas untuk menarik data terbaru langsung ke SIPANGGAR.</div>
                 </div>
+
+                {shareableSyncUrl && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-100 border border-slate-200 text-[11px]">
+                    <span className="text-slate-700 font-medium">
+                      Tautan sinkronisasi aktif siap dibagikan ke perangkat Pimpinan:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void handleCopySyncLink();
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50"
+                    >
+                      {copiedSyncLink ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-700" />
+                          <span>Tersalin!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Salin Link Pimpinan</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>

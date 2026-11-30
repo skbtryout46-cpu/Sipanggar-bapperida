@@ -6,6 +6,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
   TrendingUp,
   UserCheck,
 } from 'lucide-react';
@@ -32,6 +33,10 @@ interface HeaderProps {
   kegiatanWarningCount: number;
   targetPersen: number;
   onOpenWarnings: () => void;
+  syncEnabled?: boolean;
+  isSyncing?: boolean;
+  lastSyncedAt?: string | null;
+  onSyncNow?: () => void;
 }
 
 export function Header({
@@ -49,6 +54,10 @@ export function Header({
   kegiatanWarningCount,
   targetPersen,
   onOpenWarnings,
+  syncEnabled = false,
+  isSyncing = false,
+  lastSyncedAt,
+  onSyncNow,
 }: HeaderProps) {
   const currentNav = SIDEBAR_NAV_ITEMS.find((n) => n.id === activePage);
   const availableYears = Array.from(
@@ -184,6 +193,29 @@ export function Header({
               </>
             )}
           </button>
+
+          {syncEnabled && onSyncNow && (
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={onSyncNow}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 2xl:px-3 2xl:py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-900 hover:bg-blue-100 disabled:opacity-60 text-xs font-bold transition-colors whitespace-nowrap shrink-0 shadow-xs"
+              title={
+                lastSyncedAt
+                  ? `Tarik data terbaru dari Google Spreadsheet (Terakhir: ${new Date(lastSyncedAt).toLocaleString('id-ID')})`
+                  : 'Tarik data terbaru dari Google Spreadsheet'
+              }
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-blue-700 shrink-0 ${
+                  isSyncing ? 'animate-spin' : ''
+                }`}
+              />
+              <span className="hidden sm:inline">
+                {isSyncing ? 'Sinkron...' : 'Sinkronkan'}
+              </span>
+            </button>
+          )}
 
           {/* User Profile & Logout */}
           <div className="flex items-center gap-2 pl-2 pr-1 py-1 2xl:pl-2.5 2xl:pr-1.5 2xl:py-1.5 rounded-xl bg-white border border-slate-200 shadow-xs">

@@ -101,6 +101,11 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   },
 ];
 
+const ENV_GSHEET_URL =
+  (import.meta.env.VITE_GOOGLE_SHEET_URL as string | undefined)?.trim() || '';
+const ENV_APPS_SCRIPT_URL =
+  (import.meta.env.VITE_APPS_SCRIPT_URL as string | undefined)?.trim() || '';
+
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   ambangRealisasiBaik: 75,
   ambangRealisasiRendahMax: 75,
@@ -109,8 +114,12 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   kabupaten: 'Kabupaten Nagekeo',
   kepalaBadanNama: 'HILDEGARDIS M. KASI, S.IP., MPA',
   kepalaBadanNip: '197607152003122012',
-  storageMode: 'browser_local',
-  remoteEndpointUrl: '',
+  storageMode: ENV_APPS_SCRIPT_URL
+    ? 'apps_script'
+    : ENV_GSHEET_URL
+      ? 'google_sheet_csv'
+      : 'browser_local',
+  remoteEndpointUrl: ENV_APPS_SCRIPT_URL || ENV_GSHEET_URL,
   remoteApiToken: '',
   lastSyncedAt: null,
 };

@@ -650,13 +650,16 @@ export function normalizeGoogleSheetsCsvUrl(rawUrl: string): string {
   return trimmed;
 }
 
-export async function parseSpreadsheetFromUrl(rawUrl: string): Promise<{
+export async function parseSpreadsheetFromUrl(
+  rawUrl: string,
+  options?: { cacheBust?: boolean },
+): Promise<{
   result: ParsedExcelRowResult;
   sourceLabel: string;
   byteLength: number;
 }> {
-  const fetchUrl = normalizeGoogleSheetsCsvUrl(rawUrl);
-  if (!fetchUrl) {
+  const normalizedUrl = normalizeGoogleSheetsCsvUrl(rawUrl);
+  if (!normalizedUrl) {
     return {
       result: {
         items: [],
@@ -671,8 +674,14 @@ export async function parseSpreadsheetFromUrl(rawUrl: string): Promise<{
     };
   }
 
+  let fetchUrl = normalizedUrl;
+  if (options?.cacheBust) {
+    const separator = normalizedUrl.includes('?') ? '&' : '?';
+    fetchUrl = `${normalizedUrl}${separator}_cb=${Date.now()}`;
+  }
+
   try {
-    const res = await fetch(fetchUrl);
+    const res = await fetch(fetchUrl, { cache: 'no-store' });
     if (!res.ok) {
       return {
         result: {

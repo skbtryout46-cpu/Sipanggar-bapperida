@@ -211,7 +211,7 @@ export interface AppSettings {
   kabupaten: string;
   kepalaBadanNama: string;
   kepalaBadanNip: string;
-  storageMode: 'browser_local' | 'apps_script' | 'rest_api';
+  storageMode: 'browser_local' | 'google_sheet_csv' | 'apps_script' | 'rest_api';
   remoteEndpointUrl: string;
   remoteApiToken: string;
   lastSyncedAt: string | null;
@@ -222,6 +222,15 @@ export interface StorageStatusInfo {
   mode: AppSettings['storageMode'];
   label: string;
   detail: string;
+}
+
+export interface RemotePullResult {
+  status: 'updated' | 'up_to_date' | 'error';
+  message: string;
+  syncedAt?: string;
+  snapshot?: BudgetSnapshot;
+  historyEntry?: ImportHistoryEntry;
+  importHistory?: ImportHistoryEntry[];
 }
 
 export interface ParsedExcelRowResult {
